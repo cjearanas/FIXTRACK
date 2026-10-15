@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Support;
+
+use DateTimeInterface;
+
+/** Constants and small helpers shared across FixTrack. */
+class Fx
+{
+    public const STATUSES = [
+        'Under Review' => ['badge' => 'secondary', 'tab' => 'review',   'icon' => 'bi-bell'],
+        'In Progress'  => ['badge' => 'warning',   'tab' => 'progress', 'icon' => 'bi-arrow-repeat'],
+        'Resolved'     => ['badge' => 'success',   'tab' => 'resolved', 'icon' => 'bi-check-circle'],
+    ];
+
+    public const ROLES_USER  = ['Student', 'Faculty'];
+    public const ROLES_STAFF = ['Staff'];
+
+    public const DEPARTMENTS = [
+        'COI', 'CET', 'CBAA', 'CSW', 'CCJ', 'CAS', 'CNHS', 'CHTM', 'College of Law', 'Graduate Studies',
+        'ICTC', 'GSO', 'NSTP', 'Clinic', 'Treasury', 'Auditing', 'Registrar',
+        'SHS', 'JHS', 'Elementary', 'Kiddie College',
+    ];
+
+    /** Departments a maintenance staff account can belong to */
+    public const DEPARTMENTS_STAFF = ['ICTC', 'GSO'];
+
+    /** Most unresolved jobs a maintenance staff member can hold at the same time */
+    public const MAX_ACTIVE_JOBS = 2;
+
+    public const UPLOAD_MAX = 50 * 1024 * 1024;
+    public const AVATAR_MAX = 5 * 1024 * 1024;
+
+    public const ALLOWED_MIME = [
+        'image/jpeg' => 'jpg', 'image/png' => 'png', 'image/gif' => 'gif', 'image/webp' => 'webp',
+        'video/mp4'  => 'mp4', 'video/webm' => 'webm', 'video/quicktime' => 'mov',
+    ];
+    public const AVATAR_MIME = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
+
+    public static function timeAgo(DateTimeInterface $t): string
+    {
+        $d = time() - $t->getTimestamp();
+        if ($d < 60)     return 'Just now';
+        if ($d < 3600)   return floor($d / 60) . ' min ago';
+        if ($d < 86400)  return floor($d / 3600) . ' h ago';
+        if ($d < 604800) return floor($d / 86400) . ' d ago';
+        return $t->format('M j, Y');
+    }
+}

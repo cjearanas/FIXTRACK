@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use App\Services\ReportService;
+use App\Support\Fx;
+use Illuminate\Http\Request;
+
+/** Admin: add, edit and disable User (Student / Faculty) and Maintenance Staff accounts. */
+class AdminAccountController extends Controller
+{
+    private function config(string $type): array
+    {
+        return $type === 'staff'
+            ? ['title' => 'Maintenance Staff', 'roles' => Fx::ROLES_STAFF, 'departments' => Fx::DEPARTMENTS_STAFF]   // staff: ICTC or GSO only
+            : ['title' => 'User', 'roles' => Fx::ROLES_USER, 'departments' => Fx::DEPARTMENTS];
+    }
+
+    public function index(Request $request, string $type)
+    {
+        $cfg = $this->config($type);
+        $accounts = User::whereIn('role', $cfg['roles'])->get()
+            ->sort(fn($a, $b) => strcasecmp($a->last_name . $a->first_name, $b->last_name . $b->first_name))->values();
+
+        $jsAccounts = [];
+        foreach ($accounts as $a) {
+            $jsAccounts[$a->id] = $a->only(['id', 'role', 'last_name', 'first_name', 'mi', 'email', 'school_id', 'department', 'contact', 'active']);
+        }
+
+        $jobs = [];
+        if ($type === 'staff') {
+            foreach ($accounts as $a) {
+                $jobs[$a->id] = ReportService::activeJobs((int)$a->id);
+            }
+        }
+
+        return view('admin.accounts', [
+            'type'        => $type,
+            'cfg'         => $cfg,
+            'accounts'    => $accounts,
+            'jsAccounts'  => $jsAccounts,
+            'jobs'        => $jobs,
+            'old'         => session('old_account'),
+            'errorsList'  => array_unique((array)session('account_errors', [])),
+        ]);
+    }
+
+    public function save(Request $request, string $type)
+    {
+        $cfg = $this->config($type);
+        $id  = (int)$request->input('id', 0);
+        $f   = [];
+        foreach (['last_name', 'first_name', 'mi', 'email', 'school_id', 'department', 'contact', 'role'] as $k) {
+            $f[$k] = trim((string)$request->input($k, ''));
+        }
+        $f['mi'] = mb_strtoupper(mb_substr($f['mi'], 0, 1));
+        $password = (string)$request->input('password', '');
+        $errors = [];
+
+        $target = $id ? User::find($id) : null;
+        if ($id && (!$target || !in_array($target->role, $cfg['roles'], true))) {
+            $errors[] = 'That account was not found.';
+        }
+        if ($f['last_name'] === '' || mb_strlen($f['last_name']) > 50) {
+            $errors[] = 'Please enter a last name (max 50 characters).';
+        }
+        if ($f['first_name'] === '' || mb_strlen($f['first_name']) > 50) {
+            $errors[] = 'Please enter a first name (max 50 characters).';
+        }
+        if (!filter_var($f['email'], FILTER_VALIDATE_EMAIL) || mb_strlen($f['email']) > 120) {
+            $errors[] = 'Please enter a valid email address.';
+        }
+        if ($f['school_id'] === '' || mb_strlen($f['school_id']) > 30) {
+            $errors[] = 'Please enter a ' . ($type === 'staff' ? 'Staff ID' : 'User ID') . ' (max 30 characters).';
+        }
+        $keepsOld = $target && $target->department === $f['department'];     // an older department can stay as it is
+        if (!in_array($f['department'], $cfg['departments'], true) && !$keepsOld) {
+            $errors[] = 'Please select a department.';
+        }
+        if (!preg_match('/^[0-9xX+\-\s()]{0,20}$/', $f['contact'])) {
+            $errors[] = 'The contact number can only contain digits, spaces and + - ( ).';
+        }
+        if (!in_array($f['role'], $cfg['roles'], true)) {
+            $errors[] = 'Please select a valid role.';
+        }
+        if (User::where('id', '!=', $id)->whereRaw('lower(email) = ?', [mb_strtolower($f['email'])])->exists()) {
+            $errors[] = 'Another account already uses that email.';
+        }
+        if (User::where('id', '!=', $id)->whereRaw('lower(school_id) = ?', [mb_strtolower($f['school_id'])])->exists()) {
+            $errors[] = 'Another account already uses that ID.';
+        }
+        if (!$id && $password === '') {
+            $errors[] = 'Please set a password for the new account.';
+        }
+        if ($password !== '' && (strlen($password) < 8 || !preg_match('/[A-Za-z]/', $password) || !preg_match('/\d/', $password))) {
+            $errors[] = 'The password must be at least 8 characters and include a letter and a number.';
+        }
+
+        if ($errors) {
+            return redirect()->route('admin.accounts', ['type' => $type])
+                ->with('account_errors', $errors)
+                ->with('old_account', $f + ['id' => $id, 'active' => $target->active ?? true]);
+        }
+
+        if ($id) {
+            $target->fill($f);
+            if ($password !== '') {
+                $target->password = $password;       // hashed automatically
+            }
+            $target->save();
+            $msg = 'Account updated.';
+        } else {
+            User::create($f + ['active' => true, 'password' => $password]);
+            $msg = 'Account created.';
+        }
+        return redirect()->route('admin.accounts', ['type' => $type])->with('flash', ['type' => 'success', 'msg' => $msg]);
+    }
+
+    public function toggle(Request $request, string $type, int $id)
+    {
+        $cfg = $this->config($type);
+        $u = User::find($id);
+        if ($u && in_array($u->role, $cfg['roles'], true) && (int)$u->id !== (int)$request->user()->id) {
+            $wasActive = (bool)$u->active;
+            $u->active = !$wasActive;
+            $u->save();
+            return redirect()->route('admin.accounts', ['type' => $type])
+                ->with('flash', ['type' => 'success', 'msg' => $wasActive ? 'Account disabled.' : 'Account enabled.']);
+        }
+        return redirect()->route('admin.accounts', ['type' => $type]);
+    }
+}

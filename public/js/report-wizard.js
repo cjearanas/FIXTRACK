@@ -1,0 +1,208 @@
+/* Report an Issue wizard. Data comes from window.FX_REPORT (set by the page). */
+(function () {
+  const D = window.FX_REPORT;
+  const campus = D.campus;
+  const items  = D.items;
+  const roomTypes = D.roomTypes;
+  const itemOverrides = D.itemOverrides;
+  const itemsFor = (r, t) => (itemOverrides[r] && itemOverrides[r][t]) || items[t] || [];
+  const old    = D.old;
+
+  const $ = id => document.getElementById(id);
+  const building = $('building'), floor = $('floor'), room = $('room'), type = $('type'), item = $('item');
+  const floorsOf = b => Object.keys(campus[b] || {});
+  const roomsOf  = (b, f) => (campus[b] && campus[b][f]) || [];
+
+  function fill(select, values, placeholder, selected) {
+    select.innerHTML = '';
+    select.add(new Option(placeholder, '', true, true));
+    select.options[0].disabled = true;
+    values.forEach(v => select.add(new Option(v, v, false, v === selected)));
+    select.disabled = values.length === 0;
+  }
+
+  // ---------- Wizard ----------
+  let step = 1;
+  const steps = document.querySelectorAll('.wiz-step');
+  const tabs  = document.querySelectorAll('.wiz-tab');
+  const prevBtn = $('prevBtn'), nextBtn = $('nextBtn'), submitBtn = $('submitBtn'), wizError = $('wizError');
+
+  function valid(n) {
+    if (n === 1) return !!building.value && !!campus[building.value];
+    if (n === 2) return !!floor.value && !!room.value;
+    return true;
+  }
+  function maxReachable() { return !valid(1) ? 1 : (!valid(2) ? 2 : 3); }
+
+  function show(n) {
+    step = n;
+    wizError.textContent = '';
+    steps.forEach(s => s.classList.toggle('active', Number(s.dataset.step) === n));
+    tabs.forEach(t => {
+      const k = Number(t.dataset.go);
+      t.classList.toggle('active', k === n);
+      t.classList.toggle('done', k < n);
+      t.disabled = k > maxReachable();
+    });
+    prevBtn.disabled = n === 1;
+    nextBtn.hidden = n === 3;
+    submitBtn.hidden = n !== 3;
+    if (n === 2) { $('chipBuilding').textContent = building.value; drawFloors(); }
+    if (n === 3) {
+      $('chipPlace').textContent = building.value + ' · ' + floor.value + ' · ' + room.value;
+      if (!type.options.length || type.dataset.room !== room.value) {
+        type.dataset.room = room.value;
+        fill(type, (roomTypes[room.value] || []), 'Select a concern type', old.room === room.value ? old.type : '');
+        fill(item, itemsFor(room.value, type.value), 'Select an item', old.room === room.value ? old.item : '');
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function next() {
+    if (!valid(step)) {
+      wizError.textContent = step === 1 ? 'Please choose a building to continue.' : 'Please choose a floor and a room to continue.';
+      return;
+    }
+    show(step + 1);
+  }
+  nextBtn.addEventListener('click', next);
+  prevBtn.addEventListener('click', () => show(step - 1));
+  tabs.forEach(t => t.addEventListener('click', () => { const k = Number(t.dataset.go); if (k <= maxReachable()) show(k); }));
+
+  // Step 1: building cards
+  const cards = document.querySelectorAll('.bld-card');
+  function markBuilding() { cards.forEach(c => c.classList.toggle('selected', c.dataset.building === building.value)); }
+  cards.forEach(c => c.addEventListener('click', () => {
+    if (building.value !== c.dataset.building) { building.value = c.dataset.building; floor.value = ''; room.value = ''; }
+    markBuilding();                                        // only highlights it: one building at a time
+    wizError.textContent = '';
+    tabs.forEach(t => { t.disabled = Number(t.dataset.go) > maxReachable(); });
+  }));                                                     // the Next button moves on to the floors
+
+  // Step 2: floor + room buttons
+  function choice(label, selected, onClick) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'choice' + (selected ? ' selected' : '');
+    b.textContent = label;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+  function drawFloors() {
+    const box = $('floorChoices');
+    box.innerHTML = '';
+    floorsOf(building.value).forEach(f => box.appendChild(choice(f, f === floor.value, () => {
+      if (floor.value !== f) { floor.value = f; room.value = ''; }
+      wizError.textContent = '';
+      drawFloors();
+    })));
+    drawRooms();
+  }
+  function drawRooms() {
+    const box = $('roomChoices');
+    box.innerHTML = '';
+    $('roomWrap').hidden = !floor.value;
+    if (!floor.value) return;
+    roomsOf(building.value, floor.value).forEach(r => box.appendChild(choice(r, r === room.value, () => {
+      room.value = r;
+      wizError.textContent = '';
+      drawRooms();
+      tabs.forEach(t => { t.disabled = Number(t.dataset.go) > maxReachable(); });
+    })));
+  }
+
+  // Step 3: concern type depends on the room, item on the concern type
+  type.addEventListener('change', () => fill(item, itemsFor(room.value, type.value), 'Select an item'));
+
+  // ---------- File upload (images / videos only, 50MB) ----------
+  const MAX = 50 * 1024 * 1024;
+  const dz = $('dropzone'), input = $('files'), list = $('fileList'), errBox = $('fileError');
+  let selected = [];
+  const form = $('reportForm');
+
+  form.addEventListener('submit', function (e) {
+    if (form.dataset.confirmed === '1') return;
+    e.preventDefault();
+    if (step !== 3) { next(); return; }                    // Enter key on an earlier step just moves on
+
+    let msg = '';
+    if (!type.value) { msg = 'Please choose a concern type.'; type.focus(); }
+    else if (!item.value) { msg = 'Please choose an item.'; item.focus(); }
+    if (msg) { wizError.textContent = msg; return; }
+    if (selected.length === 0) {
+      dz.classList.add('is-invalid');
+      errBox.textContent = 'Please attach at least one photo or video of the problem.';
+      dz.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    window.fxConfirm({
+      text: 'Your report for ' + building.value + ', ' + floor.value + ', ' + room.value + ' will be sent to the maintenance team.',
+      yes: 'Yes, submit it'
+    }).then(function (ok) { if (ok) { form.dataset.confirmed = '1'; form.submit(); } });
+  });
+
+  $('browseBtn').addEventListener('click', () => input.click());
+  input.addEventListener('change', () => { addFiles(input.files); });
+
+  ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('dragover'); }));
+  ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('dragover'); }));
+  dz.addEventListener('drop', e => addFiles(e.dataTransfer.files));
+
+  function addFiles(fileList) {
+    const problems = [];
+    Array.from(fileList).forEach(f => {
+      if (!/^(image|video)\//.test(f.type)) { problems.push('"' + f.name + '" is not an image or video.'); return; }
+      if (f.size > MAX)                     { problems.push('"' + f.name + '" is larger than 50MB.'); return; }
+      if (!selected.some(s => s.name === f.name && s.size === f.size)) selected.push(f);
+    });
+    errBox.innerHTML = problems.map(p => p.replace(/</g, '&lt;')).join('<br>');
+    if (selected.length) dz.classList.remove('is-invalid');
+    sync();
+  }
+
+  // Keep the real <input> in sync so the files are submitted with the form
+  function sync() {
+    const dt = new DataTransfer();
+    selected.forEach(f => dt.items.add(f));
+    input.files = dt.files;
+    render();
+  }
+
+  function render() {
+    list.innerHTML = '';
+    selected.forEach((f, i) => {
+      const li = document.createElement('li');
+      li.className = 'list-group-item d-flex align-items-center gap-3';
+
+      let thumb;
+      if (f.type.startsWith('image/')) {
+        thumb = document.createElement('img');
+        thumb.src = URL.createObjectURL(f);
+        thumb.className = 'file-thumb';
+      } else {
+        thumb = document.createElement('i');
+        thumb.className = 'bi bi-camera-video fs-3 text-secondary';
+      }
+
+      const name = document.createElement('span');
+      name.className = 'flex-grow-1 text-truncate';
+      name.textContent = f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)';
+
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'btn-close';
+      rm.setAttribute('aria-label', 'Remove');
+      rm.addEventListener('click', () => { selected.splice(i, 1); sync(); });
+
+      li.append(thumb, name, rm);
+      list.appendChild(li);
+    });
+  }
+
+  // ---------- Start ----------
+  if (!campus[building.value]) { building.value = ''; floor.value = ''; room.value = ''; }
+  else if (!roomsOf(building.value, floor.value).includes(room.value)) { room.value = ''; if (!campus[building.value][floor.value]) floor.value = ''; }
+  markBuilding();
+  show(D.hasErrors ? maxReachable() : 1);
+})();
