@@ -31,9 +31,16 @@ class Notifier
         }
     }
 
-    public static function adminIds(): array
+    /** Active administrators; with a concern type only the admin office that handles it (ICTC or GSO) */
+    public static function adminIds(?string $concernType = null): array
     {
-        return User::where('role', 'Administrator')->where('active', true)->pluck('id')->map(fn($i) => (int)$i)->all();
+        $ids = [];
+        foreach (User::where('role', 'Administrator')->where('active', true)->get() as $admin) {
+            if ($concernType === null || $admin->adminHandles($concernType)) {
+                $ids[] = (int)$admin->id;
+            }
+        }
+        return $ids;
     }
 
     /** Active maintenance staff who may work on this concern type (same department as the concern) */

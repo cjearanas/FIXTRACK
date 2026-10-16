@@ -45,7 +45,7 @@ class ReportService
     // Who sees which reports
     // -----------------------------------------------------------------------
     /**
-     * Admins see every report. Staff see their own, the ones assigned to them and open unassigned tasks of their
+     * Admins see the reports of their office (ICTC: technology concerns, GSO: all the others). Staff see their own, the ones assigned to them and open unassigned tasks of their
      * department. Everyone else sees only the reports they filed.
      */
     public static function visible(User $me, ?string $status = null, ?string $view = null): Collection
@@ -53,7 +53,9 @@ class ReportService
         $reports = self::all();
         $uid = (int)$me->id;
 
-        if (!$me->isAdmin()) {
+        if ($me->isAdmin()) {
+            $reports = $reports->filter(fn(Report $r) => $me->adminHandles((string)$r->type));
+        } else {
             $reports = $reports->filter(function (Report $r) use ($me, $uid) {
                 return in_array($uid, array_map('intval', $r->reporters ?? []), true)
                     || (int)$r->assigned_to === $uid
@@ -106,9 +108,12 @@ class ReportService
     }
 
     /** What is waiting on the admin: staff requests and finished work */
-    public static function adminAlerts(): array
+    public static function adminAlerts(?User $admin = null): array
     {
         $all = self::all();
+        if ($admin) {                                           // only the concerns of this admin's office
+            $all = $all->filter(fn(Report $r) => $admin->adminHandles((string)$r->type));
+        }
         return [
             'requests' => $all->filter(fn(Report $r) => !empty($r->request_from) && empty($r->assigned_to))->count(),
             'resolves' => $all->filter(fn(Report $r) => !empty($r->resolve_request))->count(),
@@ -216,10 +221,10 @@ class ReportService
         // Tell the admin about every report, and the matching maintenance staff about new open tasks
         $where = $room . ', ' . $floor . ', ' . $building;
         if ($result['status'] === 'new') {
-            Notifier::send(Notifier::adminIds(), 'New report ' . $result['code'] . ': ' . $type . ' (' . $item . ') at ' . $where . '.', $result['code'], 'file-earmark-plus');
+            Notifier::send(Notifier::adminIds($type), 'New report ' . $result['code'] . ': ' . $type . ' (' . $item . ') at ' . $where . '.', $result['code'], 'file-earmark-plus');
             Notifier::send(Notifier::staffIdsFor($type), 'New task you can take: ' . $result['code'] . ', ' . $type . ' at ' . $where . '.', $result['code'], 'tools');
         } elseif ($result['status'] === 'merged') {
-            Notifier::send(Notifier::adminIds(), 'Another report for ' . $result['code'] . ' (' . $type . ' at ' . $where . '). It now has ' . $result['count'] . ' reports.', $result['code'], 'files');
+            Notifier::send(Notifier::adminIds($type), 'Another report for ' . $result['code'] . ' (' . $type . ' at ' . $where . '). It now has ' . $result['count'] . ' reports.', $result['code'], 'files');
         }
         return $result;
     }
@@ -240,7 +245,7 @@ class ReportService
         $uid = (int)$actor->id;
         $admin = $actor->isAdmin();
 
-        DB::transaction(function () use ($code, $action, $uid, $admin, $proof, $remarks, &$msg, &$error, &$alerts) {
+        DB::transaction(function () use ($code, $action, $actor, $uid, $admin, $proof, $remarks, &$msg, &$error, &$alerts) {
             $r = Report::where('code', $code)->lockForUpdate()->first();
             if (!$r) {
                 return;
@@ -252,6 +257,11 @@ class ReportService
             $open     = $r->status !== 'Resolved';
             $dept     = Campus::department($type);
 
+            if ($admin && !$actor->adminHandles($type)) {            // another office's concern
+                $error = 'This concern is handled by the ' . $dept . ' administrator.';
+                return;
+            }
+
             if ($action === 'take' && !$admin && $assigned === null && $req === null && $open) {
                 if (!Campus::staffCanHandle(User::find($uid), $type)) {
                     $error = 'This task belongs to ' . $dept . ', so only ' . $dept . ' staff can take it.';
@@ -262,7 +272,7 @@ class ReportService
                     $r->request_from = $uid;
                     $r->save();
                     $msg = 'Request sent for ' . $code . '. It becomes yours once the admin approves it.';
-                    $alerts[] = [Notifier::adminIds(), self::nameOf($uid) . ' asked to take ' . $code . ' (' . $type . ').', 'hand-index'];
+                    $alerts[] = [Notifier::adminIds($type), self::nameOf($uid) . ' asked to take ' . $code . ' (' . $type . ').', 'hand-index'];
                 }
 
             } elseif ($action === 'cancel_request' && !$admin && $req === $uid) {
@@ -309,7 +319,7 @@ class ReportService
                     $r->sent_back_on = null;
                     $r->save();
                     $msg = $code . ' was marked as resolved. Waiting for the admin to confirm.';
-                    $alerts[] = [Notifier::adminIds(), self::nameOf($uid) . ' submitted the finished work for ' . $code . '. Please review and confirm.', 'clipboard-check'];
+                    $alerts[] = [Notifier::adminIds($type), self::nameOf($uid) . ' submitted the finished work for ' . $code . '. Please review and confirm.', 'clipboard-check'];
                 }
 
             } elseif ($action === 'confirm_resolved' && $admin && !empty($r->resolve_request)) {
@@ -350,9 +360,13 @@ class ReportService
      * Admin: change a report's status and assign the work to a maintenance staff member.
      * Returns [type, message] for the flash banner.
      */
-    public static function adminUpdate(string $code, string $status, ?int $assignee): array
+    public static function adminUpdate(string $code, string $status, ?int $assignee, ?User $actor = null): array
     {
         $report = Report::where('code', $code)->first();
+
+        if ($report && $actor && !$actor->adminHandles((string)$report->type)) {
+            return ['warning', 'This concern is handled by the ' . Campus::department((string)$report->type) . ' administrator.'];
+        }
 
         // A job becomes Resolved only when the maintenance staff submit the work and the admin confirms it
         if ($status === 'Resolved' && ($report->status ?? '') !== 'Resolved') {

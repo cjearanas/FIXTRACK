@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Campus;
 use App\Support\Fx;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
@@ -22,6 +23,28 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === 'Administrator';
+    }
+
+    /**
+     * Which office an administrator belongs to: 'ICTC' (technology concerns) or 'GSO' (everything else).
+     * null = an older admin account without an office, which still sees every concern.
+     */
+    public function adminOffice(): ?string
+    {
+        return $this->isAdmin() && in_array($this->department, Fx::DEPARTMENTS_STAFF, true) ? $this->department : null;
+    }
+
+    /** Does this administrator handle this concern type? (ICTC: Computer / Network, GSO: all the others) */
+    public function adminHandles(string $concernType): bool
+    {
+        $office = $this->adminOffice();
+        return $office === null || $office === Campus::department($concernType);
+    }
+
+    /** Only the ICTC admin manages the User and Maintenance Staff accounts */
+    public function canManageAccounts(): bool
+    {
+        return $this->isAdmin() && $this->adminOffice() !== 'GSO';
     }
 
     public function isStaff(): bool

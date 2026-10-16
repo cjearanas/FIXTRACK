@@ -26,26 +26,29 @@
         </div>
       </div>
 
-      <div class="col-md-4">
-        <a href="{{ route('log') }}" class="{{ $boxBase }} text-bg-dark">
-          <i class="bi bi-clipboard-check fs-1"></i>
-          Maintenance Log
-        </a>
-      </div>
+      {{-- the GSO admin has no tiles: the sidebar already links to the Maintenance Log --}}
+      @if ($me->canManageAccounts())
+        <div class="col-md-4">
+          <a href="{{ route('log') }}" class="{{ $boxBase }} text-bg-dark">
+            <i class="bi bi-clipboard-check fs-1"></i>
+            Maintenance Log
+          </a>
+        </div>
 
-      <div class="col-md-4">
-        <a href="{{ route('admin.accounts', ['type' => 'user']) }}" class="{{ $boxBase }} text-bg-secondary">
-          <i class="bi bi-person-fill fs-1"></i>
-          User
-        </a>
-      </div>
+        <div class="col-md-4">
+          <a href="{{ route('admin.accounts', ['type' => 'user']) }}" class="{{ $boxBase }} text-bg-secondary">
+            <i class="bi bi-person-fill fs-1"></i>
+            User
+          </a>
+        </div>
 
-      <div class="col-md-4">
-        <a href="{{ route('admin.accounts', ['type' => 'staff']) }}" class="{{ $boxBase }} text-bg-primary">
-          <i class="bi bi-person-gear fs-1"></i>
-          Maintenance Staff
-        </a>
-      </div>
+        <div class="col-md-4">
+          <a href="{{ route('admin.accounts', ['type' => 'staff']) }}" class="{{ $boxBase }} text-bg-primary">
+            <i class="bi bi-person-gear fs-1"></i>
+            Maintenance Staff
+          </a>
+        </div>
+      @endif
 
     </div>
 

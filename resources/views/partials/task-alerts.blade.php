@@ -1,6 +1,6 @@
 {{-- Banner for things waiting on the admin: staff requests and tasks marked as resolved --}}
 @if (auth()->user()->isAdmin())
-  @php $al = \App\Services\ReportService::adminAlerts(); @endphp
+  @php $al = \App\Services\ReportService::adminAlerts(auth()->user()); @endphp
 
   @if ($al['requests'] > 0)
     <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2">

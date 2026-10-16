@@ -15,7 +15,7 @@ class DashboardController extends Controller
         return view('dashboard', [
             'me'        => $me,
             'reports'   => ReportService::visible($me),
-            'analytics' => $me->isAdmin() ? Analytics::build(Analytics::range($request->query('range'))) : null,
+            'analytics' => $me->isAdmin() ? Analytics::build(Analytics::range($request->query('range')), $me) : null,
         ]);
     }
 }

@@ -44,9 +44,10 @@ Route::middleware(['auth', 'active'])->group(function () {
     // maintenance staff and admin work on tasks
     Route::post('/task-action', [TaskController::class, 'action'])->middleware('role:admin,staff')->name('task.action');
 
-    Route::middleware('role:admin')->group(function () {
-        Route::post('/update-status', [TaskController::class, 'updateStatus'])->name('task.status');
+    Route::post('/update-status', [TaskController::class, 'updateStatus'])->middleware('role:admin')->name('task.status');
 
+    // User and Maintenance Staff accounts: ICTC admin only
+    Route::middleware('role:accounts')->group(function () {
         Route::get('/admin/accounts/{type}', [AdminAccountController::class, 'index'])
             ->whereIn('type', ['user', 'staff'])->name('admin.accounts');
         Route::post('/admin/accounts/{type}', [AdminAccountController::class, 'save'])

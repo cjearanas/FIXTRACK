@@ -59,7 +59,8 @@ class TaskController extends Controller
         [$type, $msg] = ReportService::adminUpdate(
             (string)$request->input('code', ''),
             (string)$request->input('status', ''),
-            $assignee
+            $assignee,
+            $request->user()
         );
 
         return redirect($this->back($request))->with('flash', ['type' => $type, 'msg' => $msg]);

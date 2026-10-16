@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Report;
+use App\Models\User;
 use App\Support\Campus;
 use Carbon\Carbon;
 
@@ -24,11 +25,15 @@ class Analytics
         return isset(self::RANGES[$n]) ? $n : 30;
     }
 
-    public static function build(int $days): array
+    /** $for = the administrator looking at it: ICTC sees technology concerns, GSO the others */
+    public static function build(int $days, ?User $for = null): array
     {
         $today = Carbon::today();
         $from  = $today->copy()->subDays($days - 1);
         $rows  = Report::where('filed_on', '>=', $from->toDateString())->get();
+        if ($for) {
+            $rows = $rows->filter(fn($r) => $for->adminHandles((string)$r->type))->values();
+        }
 
         // ---- concerns per day ----
         $perDay = [];
@@ -65,6 +70,9 @@ class Analytics
 
         // ---- heatmap 1: building x concern type ----
         $types = array_keys(Campus::concernItems());
+        if ($for && $for->adminOffice()) {                       // only the concern types of this office
+            $types = array_values(array_filter($types, fn($t) => Campus::department($t) === $for->adminOffice()));
+        }
         $buildings = array_keys(Campus::layout());
         foreach ($rows as $r) {
             if (!in_array($r->building, $buildings, true)) { $buildings[] = $r->building; }

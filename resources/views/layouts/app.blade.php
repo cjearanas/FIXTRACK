@@ -6,10 +6,12 @@
     ];
     if ($me->isAdmin()) {
         $nav['log']       = ['href' => route('log'), 'icon' => 'bi-clipboard-check', 'label' => 'Maintenance Log', 'active' => request()->routeIs('log')];
-        $nav['acc-user']  = ['href' => route('admin.accounts', ['type' => 'user']), 'icon' => 'bi-person-fill', 'label' => 'User',
-                             'active' => request()->routeIs('admin.accounts') && request()->route('type') === 'user'];
-        $nav['acc-staff'] = ['href' => route('admin.accounts', ['type' => 'staff']), 'icon' => 'bi-person-gear', 'label' => 'Maintenance Staff',
-                             'active' => request()->routeIs('admin.accounts') && request()->route('type') === 'staff'];
+        if ($me->canManageAccounts()) {                      // the GSO admin does not manage accounts
+            $nav['acc-user']  = ['href' => route('admin.accounts', ['type' => 'user']), 'icon' => 'bi-person-fill', 'label' => 'User',
+                                 'active' => request()->routeIs('admin.accounts') && request()->route('type') === 'user'];
+            $nav['acc-staff'] = ['href' => route('admin.accounts', ['type' => 'staff']), 'icon' => 'bi-person-gear', 'label' => 'Maintenance Staff',
+                                 'active' => request()->routeIs('admin.accounts') && request()->route('type') === 'staff'];
+        }
     } elseif ($me->isStaff()) {
         $nav['log']      = ['href' => route('log'), 'icon' => 'bi-clipboard-check', 'label' => 'Maintenance Log',
                             'active' => request()->routeIs('log') && request()->query('view') !== 'assigned'];

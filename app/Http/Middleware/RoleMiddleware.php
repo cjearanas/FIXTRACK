@@ -7,7 +7,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Usage in routes: ->middleware('role:admin'), 'role:staff', 'role:user' or 'role:admin,staff'.
+ * Usage in routes: ->middleware('role:admin'), 'role:staff', 'role:user', 'role:admin,staff' or
+ * 'role:accounts' (the admin who manages the User and Maintenance Staff accounts).
  * "user" means a Student or Faculty account.
  */
 class RoleMiddleware
@@ -22,6 +23,8 @@ class RoleMiddleware
         $allowed = false;
         foreach ($roles as $role) {
             if ($role === 'admin' && $user->isAdmin()) {
+                $allowed = true;
+            } elseif ($role === 'accounts' && $user->canManageAccounts()) {      // admin who manages User / Staff accounts
                 $allowed = true;
             } elseif ($role === 'staff' && $user->isStaff()) {
                 $allowed = true;
