@@ -159,12 +159,13 @@ class Campus
         // A normal room only has: air conditioner, electric fan, TV, whiteboard, table, chair and a fire hose cabinet.
         return [
             'Air Conditioning'   => ['Air Conditioner Unit'],
-            'Electrical'         => ['Electric Fan', 'TV'],
+            'Electrical'         => ['Electric Fan'],
             'Furniture'          => ['Whiteboard', 'Table', 'Chair'],
             'Fire Safety'        => ['Fire Hose Cabinet'],
             'Cleaning'           => ['Spilled Liquid', 'Trash / Garbage', 'Dirty Floor / Wall', 'Other'],   // any room
             // only offered for the rooms that need them (see room_concerns)
-            'Computer / Network' => ['Desktop Computer', 'Monitor', 'Keyboard', 'Mouse', 'Internet / Network', 'Printer', 'Other'],
+            // technology (handled by ICTC): individual equipment, not a whole computer
+            'Computer / Network' => ['System Unit (CPU)', 'Monitor', 'Keyboard', 'Mouse', 'TV', 'Printer', 'Internet / Network', 'Other'],
             'Leaking Pipe'       => ['Faucet', 'Toilet', 'Sink', 'Water Pipe', 'Drainage', 'Other'],
             'Broken Window'      => ['Window Glass', 'Window Frame', 'Window Lock', 'Curtain / Blinds', 'Other'],
             'Other'              => ['Other'],
@@ -184,21 +185,32 @@ class Campus
      */
     public static function itemOverrides(string $room): array
     {
-        if (stripos($room, 'Computer Laboratory') !== false) {
-            return [
-                'Computer / Network' => ['Computer'],
-                'Electrical'         => ['TV'],
-            ];
+        if (stripos($room, 'Comfort Room') !== false) {
+            return [];
         }
-        // offices: no whiteboard and no TV, but they have computers
+        if (stripos($room, 'Computer Laboratory') !== false) {
+            return ['Computer / Network' => ['System Unit (CPU)', 'Monitor', 'Keyboard', 'Mouse', 'TV', 'Internet / Network', 'Other']];
+        }
+        // offices: no whiteboard and no TV, but they have computer equipment
         if (self::isOfficeRoom($room)) {
             $o = ['Furniture' => ['Table', 'Chair'], 'Electrical' => ['Electric Fan']];
-            if (stripos($room, 'ictc') === false) {              // the ICTC office keeps the full computer / network list
-                $o['Computer / Network'] = ['Computer'];
+            if (stripos($room, 'ictc') === false) {              // the ICTC office keeps the full technology list
+                $o['Computer / Network'] = ['System Unit (CPU)', 'Monitor', 'Keyboard', 'Mouse', 'Printer', 'Internet / Network', 'Other'];
             }
             return $o;
         }
-        return [];
+        // ordinary rooms (classrooms etc.): only the TV is technology
+        if (!self::isTechRoom($room)) {
+            return ['Computer / Network' => ['TV']];
+        }
+        // other technology rooms (multimedia, audio visual, IMC, ITD): equipment, but no printer (only offices have one)
+        return ['Computer / Network' => ['System Unit (CPU)', 'Monitor', 'Keyboard', 'Mouse', 'TV', 'Internet / Network', 'Other']];
+    }
+
+    /** Rooms that have computer / AV equipment besides a TV */
+    public static function isTechRoom(string $room): bool
+    {
+        return (bool)preg_match('/computer laboratory|ictc|multimedia|audio visual|\\bIMC\\b|\\bITD\\b/i', $room);
     }
 
     /** The items to choose from for a concern type in a given room */
@@ -222,15 +234,13 @@ class Campus
         // a normal room: air conditioner, electric fan / TV, whiteboard / table / chair, fire hose cabinet
         $types = [];
         // computer labs and technology rooms also get computer and network concerns
-        if (self::isOfficeRoom($room) || preg_match('/computer laboratory|ictc|multimedia|audio visual|\\bIMC\\b|\\bITD\\b/i', $room)) {
-            $types[] = 'Computer / Network';
-        }
+        $types[] = 'Computer / Network';      // every room: at least the TV, which ICTC handles
         $types[] = 'Air Conditioning';
         // rooms with sinks and water lines
         if (preg_match('/chem|science|physics|biology|h\\.e\\. lab|skills lab|nursing skills|canteen|clinic|mock hotel|chtm|practice house|crime scene|tailoring/i', $room)) {
             $types[] = 'Leaking Pipe';
         }
-        return array_merge($types, ['Electrical', 'Furniture', 'Fire Safety', 'Cleaning']);
+        return array_merge($types, ['Electrical', 'Furniture', 'Fire Safety', 'Cleaning', 'Other']);
     }
 
     /** Can this maintenance staff account work on a concern of this type? (department must match) */

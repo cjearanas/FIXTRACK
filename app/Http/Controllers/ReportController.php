@@ -75,7 +75,7 @@ class ReportController extends Controller
         }
 
         $old = array_merge(
-            ['building' => '', 'floor' => '', 'room' => '', 'type' => '', 'item' => '', 'description' => ''],
+            ['building' => '', 'floor' => '', 'room' => '', 'type' => '', 'item' => '', 'item_other' => '', 'description' => ''],
             (array)session('old_report', [])
         );
 
@@ -96,9 +96,10 @@ class ReportController extends Controller
         $items  = Campus::concernItems();
         $errors = [];
         $old    = [];
-        foreach (['building', 'floor', 'room', 'type', 'item', 'description'] as $key) {
+        foreach (['building', 'floor', 'room', 'type', 'item', 'item_other', 'description'] as $key) {
             $old[$key] = trim((string)$request->input($key, ''));
         }
+        $old['item_other'] = mb_substr(preg_replace('/\s+/', ' ', $old['item_other']), 0, 50);
 
         if (!isset($campus[$old['building']])) {
             $errors[] = 'Please select a building.';
@@ -111,6 +112,8 @@ class ReportController extends Controller
             $errors[] = 'Please select a concern type that fits the room.';
         } elseif (!in_array($old['item'], Campus::roomItems($old['room'], $old['type']), true)) {
             $errors[] = 'Please select an item.';
+        } elseif ($old['item'] === 'Other' && $old['item_other'] === '') {
+            $errors[] = 'Please type the specific item you are reporting.';
         }
         if (mb_strlen($old['description']) > 1000) {
             $errors[] = 'Description is too long (max 1000 characters).';
@@ -128,7 +131,13 @@ class ReportController extends Controller
             return redirect()->route('report.create')->with('report_errors', $errors)->with('old_report', $old);
         }
 
-        $res = ReportService::add($request->user(), $old['type'], $old['item'], $old['building'], $old['floor'],
+        // the typed item: "Other" concern type saves just the text, "Other" item of a type saves "Other: text"
+        $item = $old['item'];
+        if ($item === 'Other') {
+            $item = $old['type'] === 'Other' ? $old['item_other'] : 'Other: ' . $old['item_other'];
+        }
+
+        $res = ReportService::add($request->user(), $old['type'], $item, $old['building'], $old['floor'],
             $old['room'], $old['description'], $saved);
 
         return redirect()->route('log', ['submitted' => $res['status'] === 'new' ? '1' : $res['status'], 'n' => $res['count']]);

@@ -79,8 +79,14 @@
             <label for="type" class="col-sm-4 field-label">Concern Type</label>
             <div class="col-sm-8"><select id="type" name="type" class="form-select" required></select></div>
 
-            <label for="item" class="col-sm-4 field-label">Item</label>
+            <label for="item" class="col-sm-4 field-label" id="itemLabel">Item</label>
             <div class="col-sm-8"><select id="item" name="item" class="form-select" required></select></div>
+
+            <label for="item_other" class="col-sm-4 field-label" id="itemOtherLabel" hidden>Specific item</label>
+            <div class="col-sm-8" id="itemOtherBox" hidden>
+              <input type="text" id="item_other" name="item_other" maxlength="50" class="form-control"
+                     placeholder="Type what you want to report (e.g. Water dispenser)" value="{{ $old['item_other'] ?? '' }}">
+            </div>
           </div>
 
           <div class="mb-4">

@@ -21,6 +21,25 @@
     select.disabled = values.length === 0;
   }
 
+  // "Other" concern type, or the "Other" item of a type: the person types the specific item
+  const itemOther = $('item_other');
+  function syncOther(isInitial) {
+    const typeOther = type.value === 'Other';
+    if (typeOther) { item.value = 'Other'; }
+    $('itemLabel').hidden = typeOther;
+    item.hidden = typeOther;
+    item.parentElement.hidden = typeOther;
+    const need = item.value === 'Other';
+    $('itemOtherLabel').hidden = !need;
+    $('itemOtherBox').hidden = !need;
+    itemOther.required = need;
+    if (!need) itemOther.value = '';
+  }
+  function fillItems(sel) {
+    fill(item, itemsFor(room.value, type.value), 'Select an item', sel || '');
+    syncOther();
+  }
+
   // ---------- Wizard ----------
   let step = 1;
   const steps = document.querySelectorAll('.wiz-step');
@@ -53,7 +72,8 @@
       if (!type.options.length || type.dataset.room !== room.value) {
         type.dataset.room = room.value;
         fill(type, (roomTypes[room.value] || []), 'Select a concern type', old.room === room.value ? old.type : '');
-        fill(item, itemsFor(room.value, type.value), 'Select an item', old.room === room.value ? old.item : '');
+        fillItems(old.room === room.value ? (old.type === 'Other' ? 'Other' : (old.item || '').replace(/^Other: .*/, 'Other')) : '');
+        if (old.room === room.value && old.item_other) itemOther.value = old.item_other;
       }
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -113,7 +133,8 @@
   }
 
   // Step 3: concern type depends on the room, item on the concern type
-  type.addEventListener('change', () => fill(item, itemsFor(room.value, type.value), 'Select an item'));
+  type.addEventListener('change', () => fillItems(''));
+  item.addEventListener('change', () => syncOther());
 
   // ---------- File upload (images / videos only, 50MB) ----------
   const MAX = 50 * 1024 * 1024;
@@ -129,6 +150,7 @@
     let msg = '';
     if (!type.value) { msg = 'Please choose a concern type.'; type.focus(); }
     else if (!item.value) { msg = 'Please choose an item.'; item.focus(); }
+    else if (item.value === 'Other' && !itemOther.value.trim()) { msg = 'Please type the specific item you are reporting.'; itemOther.focus(); }
     if (msg) { wizError.textContent = msg; return; }
     if (selected.length === 0) {
       dz.classList.add('is-invalid');
