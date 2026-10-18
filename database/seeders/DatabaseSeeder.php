@@ -11,7 +11,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $accounts = [
-            // admin-ICTC: technology concerns (Computer / Network), manages the User and Maintenance Staff accounts
+            // admin-ICTC: technology concerns (Device / Network), manages the User and Maintenance Staff accounts
             ['role' => 'Administrator', 'last_name' => 'Admin', 'first_name' => 'admin-ICTC', 'mi' => '',
              'email' => 'admin@pcu.edu.ph', 'school_id' => 'ADMIN-001', 'department' => 'ICTC', 'password' => 'admin123'],
             // admin-GSO: every other concern (electrical, plumbing, cleaning ...), no User / Maintenance Staff pages

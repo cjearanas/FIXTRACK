@@ -165,7 +165,7 @@ class Campus
             'Cleaning'           => ['Spilled Liquid', 'Trash / Garbage', 'Dirty Floor / Wall', 'Other'],   // any room
             // only offered for the rooms that need them (see room_concerns)
             // technology (handled by ICTC): individual equipment, not a whole computer
-            'Computer / Network' => ['System Unit (CPU)', 'Monitor', 'Keyboard', 'Mouse', 'TV', 'Printer', 'Internet / Network', 'Other'],
+            'Device / Network' => ['System Unit (CPU)', 'Monitor', 'Keyboard', 'Mouse', 'TV', 'Printer', 'Internet / Network', 'Other'],
             'Leaking Pipe'       => ['Faucet', 'Toilet', 'Sink', 'Water Pipe', 'Drainage', 'Other'],
             'Broken Window'      => ['Window Glass', 'Window Frame', 'Window Lock', 'Curtain / Blinds', 'Other'],
             'Other'              => ['Other'],
@@ -189,22 +189,22 @@ class Campus
             return [];
         }
         if (stripos($room, 'Computer Laboratory') !== false) {
-            return ['Computer / Network' => ['System Unit (CPU)', 'Monitor', 'Keyboard', 'Mouse', 'TV', 'Internet / Network', 'Other']];
+            return ['Device / Network' => ['System Unit (CPU)', 'Monitor', 'Keyboard', 'Mouse', 'TV', 'Internet / Network', 'Other']];
         }
         // offices: no whiteboard and no TV, but they have computer equipment
         if (self::isOfficeRoom($room)) {
             $o = ['Furniture' => ['Table', 'Chair'], 'Electrical' => ['Electric Fan']];
             if (stripos($room, 'ictc') === false) {              // the ICTC office keeps the full technology list
-                $o['Computer / Network'] = ['System Unit (CPU)', 'Monitor', 'Keyboard', 'Mouse', 'Printer', 'Internet / Network', 'Other'];
+                $o['Device / Network'] = ['System Unit (CPU)', 'Monitor', 'Keyboard', 'Mouse', 'Printer', 'Internet / Network', 'Other'];
             }
             return $o;
         }
         // ordinary rooms (classrooms etc.): only the TV is technology
         if (!self::isTechRoom($room)) {
-            return ['Computer / Network' => ['TV']];
+            return ['Device / Network' => ['TV']];
         }
         // other technology rooms (multimedia, audio visual, IMC, ITD): equipment, but no printer (only offices have one)
-        return ['Computer / Network' => ['System Unit (CPU)', 'Monitor', 'Keyboard', 'Mouse', 'TV', 'Internet / Network', 'Other']];
+        return ['Device / Network' => ['System Unit (CPU)', 'Monitor', 'Keyboard', 'Mouse', 'TV', 'Internet / Network', 'Other']];
     }
 
     /** Rooms that have computer / AV equipment besides a TV */
@@ -222,7 +222,7 @@ class Campus
     /** Which maintenance department handles a concern: technology goes to ICTC, everything else to GSO */
     public static function department(string $type): string
     {
-        return $type === 'Computer / Network' ? 'ICTC' : 'GSO';
+        return $type === 'Device / Network' ? 'ICTC' : 'GSO';
     }
 
     public static function roomConcerns(string $room): array
@@ -234,7 +234,7 @@ class Campus
         // a normal room: air conditioner, electric fan / TV, whiteboard / table / chair, fire hose cabinet
         $types = [];
         // computer labs and technology rooms also get computer and network concerns
-        $types[] = 'Computer / Network';      // every room: at least the TV, which ICTC handles
+        $types[] = 'Device / Network';      // every room: at least the TV, which ICTC handles
         $types[] = 'Air Conditioning';
         // rooms with sinks and water lines
         if (preg_match('/chem|science|physics|biology|h\\.e\\. lab|skills lab|nursing skills|canteen|clinic|mock hotel|chtm|practice house|crime scene|tailoring/i', $room)) {

@@ -34,7 +34,7 @@ class User extends Authenticatable
         return $this->isAdmin() && in_array($this->department, Fx::DEPARTMENTS_STAFF, true) ? $this->department : null;
     }
 
-    /** Does this administrator handle this concern type? (ICTC: Computer / Network, GSO: all the others) */
+    /** Does this administrator handle this concern type? (ICTC: Device / Network, GSO: all the others) */
     public function adminHandles(string $concernType): bool
     {
         $office = $this->adminOffice();
