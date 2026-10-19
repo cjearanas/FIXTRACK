@@ -3,8 +3,6 @@
     $top  = $a['maxDay'] < 4 ? 4 : (int) (ceil($a['maxDay'] / 4) * 4);
     $step = $a['days'] <= 7 ? 1 : ($a['days'] <= 30 ? 5 : 15);
     $last = count($a['daily']) - 1;
-    $dows = [1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 7 => 'Sun'];
-    $hourLabel = fn(int $h) => ($h % 12 === 0 ? 12 : $h % 12) . ($h < 12 ? 'am' : 'pm');
     $plural = fn(int $n, string $w, ?string $many = null) => $n . ' ' . ($n === 1 ? $w : ($many ?? $w . 's'));
 @endphp
 
@@ -116,58 +114,67 @@
         <div class="card-header bg-dark text-white fw-semibold py-3 d-flex flex-wrap gap-2 justify-content-between align-items-center">
           <span>Heatmap</span>
           <ul class="nav nav-pills an-pills" role="tablist">
-            <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#an-heat-place" type="button" role="tab">Location × Concern</button></li>
-            <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#an-heat-time" type="button" role="tab">Day × Hour</button></li>
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#an-heat-place" type="button" role="tab">Rooms × Items</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#an-heat-time" type="button" role="tab">Months × Weeks</button></li>
           </ul>
         </div>
         <div class="card-body tab-content">
 
-          {{-- building x concern type --}}
+          {{-- rooms x items --}}
           <div class="tab-pane fade show active" id="an-heat-place" role="tabpanel">
-            <p class="small text-body-secondary mb-2">Where each kind of concern is reported. Darker means more reports.</p>
-            <div class="an-heat-wrap">
-              <table class="an-heat">
-                <thead>
-                  <tr>
-                    <th></th>
-                    @foreach ($a['types'] as $t) <th scope="col">{{ $t }}</th> @endforeach
-                  </tr>
-                </thead>
-                <tbody>
-                  @foreach ($a['buildings'] as $b)
+            <p class="small text-body-secondary mb-2">Which items break down in which rooms ({{ $a['range'] }}, the busiest rooms and most reported items). Darker means more reports.</p>
+            @if (count($a['heatRooms']) === 0)
+              <div class="text-body-secondary">No reports in this period.</div>
+            @else
+              <div class="an-heat-wrap">
+                <table class="an-heat">
+                  <thead>
                     <tr>
-                      <th scope="row">{{ $b }}</th>
-                      @foreach ($a['types'] as $t)
-                        @php [$bg, $fg] = \App\Services\Analytics::cell($a['place'][$b][$t], $a['placeMax']); @endphp
-                        <td tabindex="0" style="background: {{ $bg }}; color: {{ $fg }}"
-                            data-tip="{{ $b }} · {{ $t }}: {{ $plural($a['place'][$b][$t], 'report') }}">{{ $a['place'][$b][$t] ?: '' }}</td>
-                      @endforeach
+                      <th></th>
+                      @foreach ($a['heatItems'] as $in) <th scope="col">{{ $in }}</th> @endforeach
                     </tr>
-                  @endforeach
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    @foreach ($a['heatRooms'] as $hr)
+                      <tr>
+                        <th scope="row" title="{{ $hr['sub'] }}">{{ $hr['label'] }}<span class="an-heat-sub">{{ $hr['sub'] }}</span></th>
+                        @foreach ($a['heatItems'] as $in)
+                          @php $v = $a['place'][$hr['key']][$in]; [$bg, $fg] = \App\Services\Analytics::cell($v, $a['placeMax']); @endphp
+                          <td tabindex="0" style="background: {{ $bg }}; color: {{ $fg }}"
+                              data-tip="{{ $hr['label'] }} · {{ $in }}: {{ $plural($v, 'report') }}">{{ $v ?: '' }}</td>
+                        @endforeach
+                      </tr>
+                    @endforeach
+                  </tbody>
+                </table>
+              </div>
+            @endif
           </div>
 
-          {{-- weekday x hour --}}
+          {{-- months x weeks --}}
           <div class="tab-pane fade" id="an-heat-time" role="tabpanel">
-            <p class="small text-body-secondary mb-2">When concerns are filed. Darker means more reports.</p>
+            <p class="small text-body-secondary mb-2">When concerns are filed over the last 6 months. Week 1 is days 1 to 7 of the month, week 5 is day 29 onward. Darker means more reports.</p>
             <div class="an-heat-wrap">
               <table class="an-heat an-heat-time">
                 <thead>
                   <tr>
                     <th></th>
-                    @foreach (range(0, 23) as $h) <th scope="col">{{ $h % 3 === 0 ? $hourLabel($h) : '' }}</th> @endforeach
+                    @foreach (range(1, 5) as $w) <th scope="col">Week {{ $w }}</th> @endforeach
                   </tr>
                 </thead>
                 <tbody>
-                  @foreach ($dows as $dow => $name)
+                  @foreach ($a['months'] as $key => $m)
                     <tr>
-                      <th scope="row">{{ $name }}</th>
-                      @foreach (range(0, 23) as $h)
-                        @php [$bg, $fg] = \App\Services\Analytics::cell($a['time'][$dow][$h], $a['timeMax']); @endphp
-                        <td tabindex="0" style="background: {{ $bg }}; color: {{ $fg }}"
-                            data-tip="{{ $name }} {{ $hourLabel($h) }}: {{ $plural($a['time'][$dow][$h], 'report') }}">{{ $a['time'][$dow][$h] ?: '' }}</td>
+                      <th scope="row">{{ $m['label'] }}</th>
+                      @foreach (range(1, 5) as $w)
+                        @php $rng = $a['weekRanges'][$key][$w]; @endphp
+                        @if ($rng === null)
+                          <td class="an-heat-na" aria-hidden="true"></td>
+                        @else
+                          @php $v = $a['time'][$key][$w]; [$bg, $fg] = \App\Services\Analytics::cell($v, $a['timeMax']); @endphp
+                          <td tabindex="0" style="background: {{ $bg }}; color: {{ $fg }}"
+                              data-tip="{{ $m['label'] }}, week {{ $w }} ({{ $rng }}): {{ $plural($v, 'report') }}">{{ $v ?: '' }}</td>
+                        @endif
                       @endforeach
                     </tr>
                   @endforeach

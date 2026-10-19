@@ -228,10 +228,10 @@ body.login-page { font-family: 'Poppins', sans-serif; background: linear-gradien
 .an-heat tbody th { font-size: .8rem; font-weight: 500; width: 170px; padding-right: .5rem; line-height: 1.2; }
 .an-heat td { height: 44px; text-align: center; font-size: .85rem; font-weight: 600; border-radius: 4px; outline: none; font-variant-numeric: tabular-nums; }
 .an-heat td:hover, .an-heat td:focus-visible { box-shadow: 0 0 0 2px #0b0b0b inset; }
-.an-heat-time { min-width: 720px; }
-.an-heat-time tbody th { width: 48px; }
-.an-heat-time td { height: 34px; font-size: .7rem; }
-.an-heat-time thead th { overflow: visible; white-space: nowrap; }
+.an-heat-sub { display: block; font-size: .68rem; font-weight: 400; color: var(--an-muted); }
+.an-heat-time { min-width: 420px; }
+.an-heat-time tbody th { width: 90px; }
+.an-heat-na { background: transparent; }
 .an-legend { display: flex; align-items: center; gap: 2px; font-size: .75rem; color: var(--an-muted); }
 .an-legend span { margin: 0 .4rem; }
 .an-legend i { width: 24px; height: 12px; border-radius: 2px; display: inline-block; }
