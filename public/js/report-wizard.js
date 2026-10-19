@@ -33,6 +33,8 @@
     $('itemOtherLabel').hidden = !need;
     $('itemOtherBox').hidden = !need;
     itemOther.required = need;
+    // technology gets a technology example, every other type keeps the general one
+    itemOther.placeholder = 'Type what you want to report (e.g. ' + (type.value === 'Device / Network' ? 'Projector' : 'Water dispenser') + ')';
     if (!need) itemOther.value = '';
   }
   function fillItems(sel) {
