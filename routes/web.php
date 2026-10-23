@@ -46,6 +46,12 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     Route::post('/update-status', [TaskController::class, 'updateStatus'])->middleware('role:admin')->name('task.status');
 
+    // printable report (with audit trail) and CSV export of the Maintenance Log: admins only
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/maintenance-log/print', [ReportController::class, 'printReport'])->name('log.print');
+        Route::get('/maintenance-log/export', [ReportController::class, 'exportCsv'])->name('log.export');
+    });
+
     // User and Maintenance Staff accounts: ICTC admin only
     Route::middleware('role:accounts')->group(function () {
         Route::get('/admin/accounts/{type}', [AdminAccountController::class, 'index'])

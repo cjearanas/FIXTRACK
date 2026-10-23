@@ -218,8 +218,17 @@ class ReportService
         });
         self::flush();
 
-        // Tell the admin about every report, and the matching maintenance staff about new open tasks
+        // audit trail
         $where = $room . ', ' . $floor . ', ' . $building;
+        if ($result['status'] === 'new') {
+            AuditLog::record($result['code'], 'filed', $user, 'Report filed: ' . $type . ' (' . $item . ') at ' . $where . '. Under Review.');
+        } elseif ($result['status'] === 'merged') {
+            AuditLog::record($result['code'], 'reported_again', $user, 'Reported by another person. It now has ' . $result['count'] . ' reports.');
+        } else {
+            AuditLog::record($result['code'], 'details_added', $user, 'The same person added new details or photos.');
+        }
+
+        // Tell the admin about every report, and the matching maintenance staff about new open tasks
         if ($result['status'] === 'new') {
             Notifier::send(Notifier::adminIds($type), 'New report ' . $result['code'] . ': ' . $type . ' (' . $item . ') at ' . $where . '.', $result['code'], 'file-earmark-plus');
             Notifier::send(Notifier::staffIdsFor($type), 'New task you can take: ' . $result['code'] . ', ' . $type . ' at ' . $where . '.', $result['code'], 'tools');
@@ -242,10 +251,11 @@ class ReportService
     {
         $msg = null;
         $alerts = [];                    // [recipients, text, icon], sent after the data is saved
+        $logs   = [];                    // [action, detail] for the audit trail, written after the data is saved
         $uid = (int)$actor->id;
         $admin = $actor->isAdmin();
 
-        DB::transaction(function () use ($code, $action, $actor, $uid, $admin, $proof, $remarks, &$msg, &$error, &$alerts) {
+        DB::transaction(function () use ($code, $action, $actor, $uid, $admin, $proof, $remarks, &$msg, &$error, &$alerts, &$logs) {
             $r = Report::where('code', $code)->lockForUpdate()->first();
             if (!$r) {
                 return;
@@ -272,6 +282,7 @@ class ReportService
                     $r->request_from = $uid;
                     $r->save();
                     $msg = 'Request sent for ' . $code . '. It becomes yours once the admin approves it.';
+                    $logs[] = ['task_requested', 'Asked to take the task.'];
                     $alerts[] = [Notifier::adminIds($type), self::nameOf($uid) . ' asked to take ' . $code . ' (' . $type . ').', 'hand-index'];
                 }
 
@@ -279,6 +290,7 @@ class ReportService
                 $r->request_from = null;
                 $r->save();
                 $msg = 'Your request for ' . $code . ' was cancelled.';
+                $logs[] = ['request_cancelled', 'Cancelled the request to take the task.'];
 
             } elseif ($action === 'approve_request' && $admin && $req !== null && $assigned === null) {
                 $person = User::find($req);
@@ -297,6 +309,7 @@ class ReportService
                     }
                     $r->save();
                     $msg = 'Request approved. ' . $code . ' is now assigned to ' . $person->personName() . '.';
+                    $logs[] = ['assigned', 'Approved the request of ' . $person->fullName() . '. Assigned to ' . $person->fullName() . ', status ' . $r->status . '.'];
                     $alerts[] = [[(int)$person->id], 'Your request was approved. ' . $code . ' (' . $type . ' at ' . $where . ') is now assigned to you.', 'check-circle'];
                 }
 
@@ -305,6 +318,7 @@ class ReportService
                 $r->request_from = null;
                 $r->save();
                 $msg = 'Request from ' . ($person ? $person->fullName() : 'the staff member') . ' for ' . $code . ' was rejected.';
+                $logs[] = ['request_rejected', 'Rejected the request of ' . ($person ? $person->fullName() : 'the staff member') . '.'];
                 if ($person) {
                     $alerts[] = [[(int)$person->id], 'Your request to take ' . $code . ' was not approved.', 'x-circle'];
                 }
@@ -319,6 +333,7 @@ class ReportService
                     $r->sent_back_on = null;
                     $r->save();
                     $msg = $code . ' was marked as resolved. Waiting for the admin to confirm.';
+                    $logs[] = ['resolve_submitted', 'Submitted the finished work (' . count($proof) . ' photo/video). Remarks: ' . $remarks];
                     $alerts[] = [Notifier::adminIds($type), self::nameOf($uid) . ' submitted the finished work for ' . $code . '. Please review and confirm.', 'clipboard-check'];
                 }
 
@@ -332,6 +347,7 @@ class ReportService
                 $r->resolve_request = null;
                 $r->save();
                 $msg = $code . ' was confirmed as resolved.';
+                $logs[] = ['resolved', 'Confirmed as resolved.' . (($rr['remarks'] ?? '') !== '' ? ' Remarks: ' . $rr['remarks'] : '')];
                 $alerts[] = [$r->reporters ?? [], 'Good news! Your report ' . $code . ' (' . $type . ' at ' . $where . ') has been resolved.', 'check2-circle'];
                 if ($byStaff) {
                     $alerts[] = [[$byStaff], 'The admin confirmed ' . $code . ' as resolved. Thank you!', 'check2-circle'];
@@ -346,9 +362,13 @@ class ReportService
                     $alerts[] = [[(int)$by->id], $code . ' was sent back by the admin. Please check the work and submit it again.', 'arrow-counterclockwise'];
                 }
                 $msg = $code . ' was sent back to ' . ($by ? $by->fullName() : 'the staff member') . '. It stays In Progress.';
+                $logs[] = ['sent_back', 'Sent the work back to ' . ($by ? $by->fullName() : 'the staff member') . '. Stays In Progress.'];
             }
         });
 
+        foreach ($logs as [$what, $detail]) {
+            AuditLog::record($code, $what, $actor, $detail);
+        }
         foreach ($alerts as [$to, $text, $icon]) {
             Notifier::send($to, $text, $code, $icon);
         }
@@ -426,6 +446,16 @@ class ReportService
 
         // Tell the people who reported it when work on it starts
         $after = Report::where('code', $code)->first();
+        if ($after && $before !== $after->status) {
+            AuditLog::record($code, 'status_changed', $actor, 'Status changed from ' . $before . ' to ' . $after->status . '.');
+        }
+        if ($assignee !== $prev) {
+            if ($assignee !== null) {
+                AuditLog::record($code, 'assigned', $actor, 'Assigned to ' . ($person ? $person->fullName() : self::nameOf($assignee)) . '.');
+            } else {
+                AuditLog::record($code, 'unassigned', $actor, 'Assignment removed from ' . self::nameOf((int) $prev) . '.');
+            }
+        }
         if ($after && $before !== 'In Progress' && $after->status === 'In Progress') {
             $who = $after->assigned_to ? self::nameOf((int)$after->assigned_to) : '';
             Notifier::send($after->reporters ?? [], 'Your report ' . $code . ' (' . $type . ' at ' . $after->location . ') is now In Progress.'

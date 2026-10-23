@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AuditLog;
 use App\Services\ReportService;
 use App\Services\Uploads;
 use App\Support\Campus;
@@ -36,6 +37,109 @@ class ReportController extends Controller
             'pageTitle' => $view === 'assigned' ? 'Assigned Task' : 'Maintenance Log',
             'tabs'      => $tabs,
         ]);
+    }
+
+    // -----------------------------------------------------------------------
+    // Printable report and data export (admin accounts, Maintenance Log page)
+    // -----------------------------------------------------------------------
+    /** The reports an admin asked for: their own office only, optionally one status and a filing-date range */
+    private function reportSelection(Request $request): array
+    {
+        $me     = $request->user();
+        $status = (string) $request->query('status', '');
+        $status = isset(Fx::STATUSES[$status]) ? $status : null;
+        $date   = function (string $key) use ($request) {
+            $v = (string) $request->query($key, '');
+            return preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && strtotime($v) !== false ? $v : null;
+        };
+        $from = $date('from');
+        $to   = $date('to');
+
+        $reports = ReportService::visible($me, $status)
+            ->filter(function ($r) use ($from, $to) {
+                $d = $r->filed_on ? $r->filed_on->toDateString() : '';
+                return ($from === null || $d >= $from) && ($to === null || $d <= $to);
+            })
+            ->sort(fn($a, $b) => strcmp((string) $a->code, (string) $b->code))
+            ->values();
+
+        return [$reports, ['status' => $status, 'from' => $from, 'to' => $to]];
+    }
+
+    private function assigneeName($report): string
+    {
+        $u = $report->assigned_to ? ReportService::user((int) $report->assigned_to) : null;
+        return $u ? (string) $u->fullName() : '';
+    }
+
+    /** Printer-friendly report with the audit trail of every report */
+    public function printReport(Request $request)
+    {
+        $me = $request->user();
+        [$reports, $filters] = $this->reportSelection($request);
+        $audit  = $request->query('audit', '1') !== '0';
+        $events = $audit ? AuditLog::forCodes($reports->pluck('code')->all()) : [];
+
+        $counts = ['Under Review' => 0, 'In Progress' => 0, 'Resolved' => 0];
+        foreach ($reports as $r) {
+            $counts[$r->status] = ($counts[$r->status] ?? 0) + 1;
+        }
+
+        $assignees = [];
+        foreach ($reports as $r) {
+            $assignees[$r->code] = $this->assigneeName($r);
+        }
+
+        return view('log.print', [
+            'me'        => $me,
+            'office'    => $me->adminOffice() ?: 'All offices',
+            'reports'   => $reports,
+            'filters'   => $filters,
+            'audit'     => $audit,
+            'events'    => $events,
+            'counts'    => $counts,
+            'assignees' => $assignees,
+            'generated' => now()->format('F j, Y g:i A'),
+        ]);
+    }
+
+    /** CSV download for Excel and other systems: kind=reports (one row per report) or kind=audit (one row per audit event) */
+    public function exportCsv(Request $request)
+    {
+        [$reports, $filters] = $this->reportSelection($request);
+        $kind = $request->query('kind') === 'audit' ? 'audit' : 'reports';
+        $name = 'fixtrack-' . ($kind === 'audit' ? 'audit-trail' : 'reports') . '-' . now()->format('Y-m-d') . '.csv';
+
+        // a cell that starts with = + - @ would run as a formula in Excel, so it gets a leading apostrophe
+        $safe = fn($v) => is_string($v) && $v !== '' && strpbrk($v[0], "=+-@\t\r") !== false ? "'" . $v : $v;
+
+        $rows = [];
+        if ($kind === 'reports') {
+            $rows[] = ['Report ID', 'Concern type', 'Item', 'Building', 'Floor', 'Room', 'Status', 'Reports', 'Description',
+                       'Filed on', 'Last reported', 'Assigned to', 'Assigned on', 'Resolved on', 'Remarks'];
+            foreach ($reports as $r) {
+                $rows[] = [$r->code, $r->type, $r->item, $r->building, $r->floor, $r->room, $r->status, (int) $r->count, $r->description,
+                           $r->filed_on ? $r->filed_on->toDateString() : '', $r->last_reported_on ? $r->last_reported_on->toDateString() : '',
+                           $this->assigneeName($r), $r->assigned_on ? $r->assigned_on->toDateString() : '',
+                           $r->resolved_on ? $r->resolved_on->toDateString() : '', $r->remarks];
+            }
+        } else {
+            $rows[] = ['Report ID', 'Date and time', 'Action', 'Done by', 'Details'];
+            foreach (AuditLog::forCodes($reports->pluck('code')->all()) as $code => $list) {
+                foreach ($list as $e) {
+                    $rows[] = [$code, (string) $e->created_at, AuditLog::label((string) $e->action), $e->actor_name, $e->detail];
+                }
+            }
+        }
+
+        return response()->streamDownload(function () use ($rows, $safe) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");                       // UTF-8 byte order mark so Excel reads accents correctly
+            foreach ($rows as $row) {
+                fputcsv($out, array_map(fn($v) => $safe((string) $v), $row));
+            }
+            fclose($out);
+        }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /** Report an Issue: the 3-step wizard */

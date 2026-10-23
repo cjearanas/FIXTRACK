@@ -34,7 +34,14 @@
     <div class="card-header bg-dark text-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
       <span class="fw-semibold">{{ $pageTitle }}</span>
 
-      <span class="small text-white-50">Click a row to open its details</span>
+      <span class="d-flex flex-wrap align-items-center gap-3">
+        <span class="small text-white-50">Click a row to open its details</span>
+        @if ($me->isAdmin())
+          <button type="button" class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#reportToolsModal">
+            <i class="bi bi-printer me-1"></i>Print / Export
+          </button>
+        @endif
+      </span>
     </div>
 
     <!-- Tabs -->
@@ -75,6 +82,66 @@
 
 @section('modals')
   @include('partials.report-modal')
+
+  @if ($me->isAdmin())
+    <div class="modal fade" id="reportToolsModal" tabindex="-1" aria-labelledby="reportToolsTitle" aria-hidden="true">
+      <div class="modal-dialog">
+        <form class="modal-content" method="get" id="reportToolsForm">
+          <div class="modal-header">
+            <h5 class="modal-title" id="reportToolsTitle">Print or export reports</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <p class="small text-body-secondary">
+              Covers {{ $me->adminOffice() ? 'the ' . $me->adminOffice() . ' reports' : 'all reports' }}. Leave a filter empty to include everything.
+            </p>
+            <div class="mb-3">
+              <label for="rt-status" class="form-label">Status</label>
+              <select id="rt-status" name="status" class="form-select">
+                <option value="">All statuses</option>
+                @foreach (\App\Support\Fx::STATUSES as $label => $st)
+                  <option value="{{ $label }}">{{ $label }}</option>
+                @endforeach
+              </select>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-6">
+                <label for="rt-from" class="form-label">Filed from</label>
+                <input type="date" id="rt-from" name="from" class="form-control">
+              </div>
+              <div class="col-6">
+                <label for="rt-to" class="form-label">Filed until</label>
+                <input type="date" id="rt-to" name="to" class="form-control">
+              </div>
+            </div>
+            <div class="form-check mb-3">
+              <input class="form-check-input" type="checkbox" id="rt-audit" checked>
+              <label class="form-check-label" for="rt-audit">Include the audit trail in the printed report</label>
+            </div>
+            <input type="hidden" name="audit" id="rt-audit-val" value="1">
+          </div>
+          <div class="modal-footer flex-wrap justify-content-between">
+            <div class="d-flex gap-2">
+              <button type="submit" formaction="{{ route('log.export') }}" name="kind" value="reports" class="btn btn-outline-dark btn-sm">
+                <i class="bi bi-filetype-csv me-1"></i>Export reports (CSV)
+              </button>
+              <button type="submit" formaction="{{ route('log.export') }}" name="kind" value="audit" class="btn btn-outline-dark btn-sm">
+                <i class="bi bi-filetype-csv me-1"></i>Export audit trail (CSV)
+              </button>
+            </div>
+            <button type="submit" formaction="{{ route('log.print') }}" formtarget="_blank" class="btn btn-dark">
+              <i class="bi bi-printer me-1"></i>Open printable report
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <script>
+      document.getElementById('rt-audit').addEventListener('change', function () {
+        document.getElementById('rt-audit-val').value = this.checked ? '1' : '0';
+      });
+    </script>
+  @endif
 @endsection
 
 @push('head')
