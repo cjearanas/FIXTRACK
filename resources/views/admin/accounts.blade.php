@@ -33,7 +33,14 @@
           @foreach ($accounts as $a)
             <tr>
               <td class="text-nowrap">{{ $a->school_id }}</td>
-              <td>{{ $a->fullName() }}</td>
+              <td class="text-nowrap">
+                @if ($a->avatar)
+                  <img src="{{ $a->avatarUrl() }}" alt="" class="rounded-circle me-2 align-middle" style="width:28px;height:28px;object-fit:cover">
+                @else
+                  <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-secondary-subtle text-secondary-emphasis me-2 align-middle fw-semibold"
+                        style="width:28px;height:28px;font-size:.7rem">{{ $a->initials() }}</span>
+                @endif{{ $a->fullName() }}
+              </td>
               <td>{{ $a->email }}</td>
               <td>{{ $a->department }}</td>
               <td>{{ $a->role }}</td>
@@ -74,7 +81,7 @@
   <!-- ============ Add / Edit modal ============ -->
   <div class="modal fade" id="accountModal" tabindex="-1" aria-labelledby="accountModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-      <form method="post" action="{{ route('admin.accounts.save', ['type' => $type]) }}" class="modal-content" autocomplete="off">
+      <form method="post" action="{{ route('admin.accounts.save', ['type' => $type]) }}" class="modal-content" autocomplete="off" enctype="multipart/form-data">
         <div class="modal-header bg-dark text-white">
           <h5 class="modal-title" id="accountModalTitle">Add account</h5>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -108,6 +115,21 @@
               <select class="form-select" id="f-role" name="role" required>
                 @foreach ($cfg['roles'] as $r)<option>{{ $r }}</option>@endforeach
               </select></div>
+
+            <div class="col-12">
+              <label class="form-label small fw-semibold" for="f-avatar">Profile picture</label>
+              <div class="d-flex align-items-center gap-3">
+                <img id="f-avatar-current" src="" alt="" class="rounded-circle" style="width:48px;height:48px;object-fit:cover" hidden>
+                <div class="flex-grow-1">
+                  <input type="file" class="form-control" id="f-avatar" name="avatar" accept="image/jpeg,image/png,image/webp,image/gif">
+                  <div class="form-text">JPG, PNG, WebP or GIF, up to 5MB. Users and maintenance staff cannot change their own picture, only you can.</div>
+                  <div class="form-check mt-1" id="f-avatar-remove-box" hidden>
+                    <input class="form-check-input" type="checkbox" id="f-remove_avatar" name="remove_avatar" value="1">
+                    <label class="form-check-label small" for="f-remove_avatar">Remove the current picture</label>
+                  </div>
+                </div>
+              </div>
+            </div>
 
             <div class="col-12"><label class="form-label small fw-semibold" for="f-password" id="f-password-label">Password</label>
               <div class="input-group">

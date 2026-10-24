@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\ReportService;
+use App\Services\Uploads;
 use App\Support\Fx;
 use Illuminate\Http\Request;
 
@@ -26,6 +27,7 @@ class AdminAccountController extends Controller
         $jsAccounts = [];
         foreach ($accounts as $a) {
             $jsAccounts[$a->id] = $a->only(['id', 'role', 'last_name', 'first_name', 'mi', 'email', 'school_id', 'department', 'contact', 'active']);
+            $jsAccounts[$a->id]['avatar_url'] = $a->avatarUrl();
         }
 
         $jobs = [];
@@ -97,6 +99,12 @@ class AdminAccountController extends Controller
             $errors[] = 'The password must be at least 8 characters and include a letter and a number.';
         }
 
+        // profile picture: only the ICTC administrator (this page) sets it for users and maintenance staff
+        $newAvatar = null;
+        if (!$errors && $request->hasFile('avatar')) {
+            $newAvatar = Uploads::saveAvatar($request->file('avatar'), $errors);
+        }
+
         if ($errors) {
             return redirect()->route('admin.accounts', ['type' => $type])
                 ->with('account_errors', $errors)
@@ -108,10 +116,17 @@ class AdminAccountController extends Controller
             if ($password !== '') {
                 $target->password = $password;       // hashed automatically
             }
+            if ($newAvatar) {
+                Uploads::deleteFile($target->avatar);
+                $target->avatar = $newAvatar;
+            } elseif ($request->boolean('remove_avatar') && $target->avatar) {
+                Uploads::deleteFile($target->avatar);
+                $target->avatar = null;
+            }
             $target->save();
             $msg = 'Account updated.';
         } else {
-            User::create($f + ['active' => true, 'password' => $password]);
+            User::create($f + ['active' => true, 'password' => $password] + ($newAvatar ? ['avatar' => $newAvatar] : []));
             $msg = 'Account created.';
         }
         return redirect()->route('admin.accounts', ['type' => $type])->with('flash', ['type' => 'success', 'msg' => $msg]);

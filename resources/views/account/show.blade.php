@@ -28,11 +28,13 @@
               {{ $me->initials() }}
             @endif
           </div>
-          <label for="avatarInput" class="acct-pencil" title="Change picture"><i class="bi bi-pencil-fill"></i></label>
-          <input type="file" id="avatarInput" name="avatar" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+          @if ($me->canChangeOwnPicture())
+            <label for="avatarInput" class="acct-pencil" title="Change picture"><i class="bi bi-pencil-fill"></i></label>
+            <input type="file" id="avatarInput" name="avatar" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+          @endif
         </form>
 
-        @if ($me->avatar)
+        @if ($me->avatar && $me->canChangeOwnPicture())
           <form method="post" action="{{ route('account.avatar.remove') }}" class="mt-1" data-confirm="Your profile picture will be removed." data-confirm-yes="Yes, remove it">
             @csrf
             <button type="submit" class="btn btn-link btn-sm text-white-50 p-0" style="font-size:.75rem">Remove photo</button>

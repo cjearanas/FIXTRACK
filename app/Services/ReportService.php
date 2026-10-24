@@ -152,12 +152,21 @@ class ReportService
     // -----------------------------------------------------------------------
     // Filing a report
     // -----------------------------------------------------------------------
+    /** The open (unresolved) report of this same problem that this user already filed, or null */
+    public static function ownOpenReport(User $user, string $type, string $item, string $building, string $floor, string $room): ?Report
+    {
+        $existing = Report::where('status', '!=', 'Resolved')
+            ->where('building', $building)->where('floor', $floor)->where('room', $room)
+            ->where('type', $type)->where('item', $item)->first();
+        return $existing && in_array((int) $user->id, array_map('intval', $existing->reporters ?? []), true) ? $existing : null;
+    }
+
     /**
      * Add a report. If the same issue (building, floor, room, type, item) is already open it is merged into it.
      * Returns ['status' => 'new'|'merged'|'self', 'count' => n, 'code' => 'RPT-001']:
      *   new    = a brand-new report
      *   merged = someone else already reported it, so the report count went up
-     *   self   = this user already reported it, so only the new details/photos were added
+     *   self   = this user already reported it and it is not resolved yet, so nothing was added (one report per person until it is resolved)
      */
     public static function add(User $user, string $type, string $item, string $building, string $floor,
                                string $room, string $description, array $files): array
@@ -181,6 +190,10 @@ class ReportService
                     $existing->count = ((int)$existing->count ?: 1) + 1;
                     $existing->last_reported_on = $today;
                 }
+                if ($already) {                                  // the same person cannot report it twice until it is resolved
+                    $result = ['status' => 'self', 'count' => (int)$existing->count, 'code' => $existing->code];
+                    return;
+                }
                 $existing->files = array_merge($existing->files ?? [], $files);
                 if ($description !== '') {
                     $notes = $existing->notes ?? [];
@@ -188,7 +201,7 @@ class ReportService
                     $existing->notes = $notes;
                 }
                 $existing->save();
-                $result = ['status' => $already ? 'self' : 'merged', 'count' => (int)$existing->count, 'code' => $existing->code];
+                $result = ['status' => 'merged', 'count' => (int)$existing->count, 'code' => $existing->code];
                 return;
             }
 
@@ -224,8 +237,6 @@ class ReportService
             AuditLog::record($result['code'], 'filed', $user, 'Report filed: ' . $type . ' (' . $item . ') at ' . $where . '. Under Review.');
         } elseif ($result['status'] === 'merged') {
             AuditLog::record($result['code'], 'reported_again', $user, 'Reported by another person. It now has ' . $result['count'] . ' reports.');
-        } else {
-            AuditLog::record($result['code'], 'details_added', $user, 'The same person added new details or photos.');
         }
 
         // Tell the admin about every report, and the matching maintenance staff about new open tasks

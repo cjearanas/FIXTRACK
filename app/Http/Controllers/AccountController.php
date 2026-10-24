@@ -29,6 +29,9 @@ class AccountController extends Controller
     public function avatar(Request $request)
     {
         $me = $request->user();
+        if (!$me->canChangeOwnPicture()) {
+            return redirect()->route('account')->with('account_errors', ['Your profile picture is set by the ICTC administrator.']);
+        }
         $errors = [];
         $file = Uploads::saveAvatar($request->file('avatar'), $errors);
         if ($file) {
@@ -43,6 +46,9 @@ class AccountController extends Controller
     public function avatarRemove(Request $request)
     {
         $me = $request->user();
+        if (!$me->canChangeOwnPicture()) {
+            return redirect()->route('account')->with('account_errors', ['Your profile picture is set by the ICTC administrator.']);
+        }
         Uploads::deleteFile($me->avatar);
         $me->avatar = null;
         $me->save();

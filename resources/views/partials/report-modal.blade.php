@@ -71,11 +71,18 @@
                 <option value="">Unassigned</option>
                 @foreach ($staffList as $st)
                   @php $jobs = \App\Services\ReportService::activeJobs((int) $st->id); @endphp
-                  <option value="{{ $st->id }}" data-jobs="{{ $jobs }}" data-dept="{{ $st->department }}" data-active="{{ $st->active ? 1 : 0 }}" {{ $st->active ? '' : 'disabled' }}>
+                  <option value="{{ $st->id }}" data-jobs="{{ $jobs }}" data-dept="{{ $st->department }}" data-active="{{ $st->active ? 1 : 0 }}"
+                          data-name="{{ $st->fullName() }}" data-initials="{{ $st->initials() }}" data-avatar="{{ $st->avatarUrl() }}" {{ $st->active ? '' : 'disabled' }}>
                     {{ $st->fullName() }} ({{ $jobs }}/{{ $max }} jobs{{ $jobs >= $max ? ', full' : '' }}){{ $st->active ? '' : ' (disabled)' }}
                   </option>
                 @endforeach
               </select>
+
+              {{-- Staff picker with profile pictures (public/js/fx-core.js builds it from the select above; the select stays as the real field) --}}
+              <div id="rm-assign-picker" class="mb-2" hidden>
+                <button type="button" id="rm-pick-btn" class="form-select form-select-sm text-start d-flex align-items-center gap-2" aria-haspopup="listbox" aria-expanded="false"></button>
+                <div id="rm-pick-list" class="rm-pick-list" role="listbox" hidden></div>
+              </div>
 
               <input type="hidden" name="status" id="rm-status-input" value="">
               <button type="button" id="rm-save" class="btn btn-sm text-white w-100" style="background:#012a5e"></button>

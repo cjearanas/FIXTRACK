@@ -3,6 +3,7 @@
 /* ---- layout ---- */
 .fixtrack-logo { width: 45px; height: 45px; object-fit: contain; }
 .dashboard-box { min-height: 177px; }
+.dashboard-box-sm { min-height: 118px; font-size: .85rem; text-align: center; padding: .5rem; }
 .fixtrack-footer { background-color: #212529; color: white; text-align: center; padding: 5px; }
 .footer-logo { width: 40px; height: 40px; object-fit: contain; }
 
@@ -187,7 +188,7 @@ body.login-page { font-family: 'Poppins', sans-serif; background: linear-gradien
 .login-foot { color: #98a2b8; font-size: .78rem; }
 
 /* ---- admin analytics ---- */
-#analytics { --an-bar: #2a78d6; --an-grid: #e4e3df; --an-muted: #6b6a66; }
+#analytics { --an-bar: #1c4aa0; --an-grid: #e4e3df; --an-muted: #6b6a66; }
 .an-kpi { min-width: 0; overflow-wrap: anywhere; background: #fff; border: 1px solid #dee2e6; border-radius: .5rem; padding: .85rem 1rem; height: 100%; }
 .an-kpi-num { font-size: 1.75rem; font-weight: 600; line-height: 1.15; }
 .an-kpi-text { font-size: 1.1rem; line-height: 1.7rem; }
@@ -250,3 +251,100 @@ body.login-page { font-family: 'Poppins', sans-serif; background: linear-gradien
 .fx-dt .dt-paging .pagination { margin-top: .6rem; flex-wrap: wrap; justify-content: flex-end; }
 .fx-log-table tbody tr.report-row { cursor: pointer; }
 .fx-log-table tbody tr.report-row:focus-visible { outline: 2px solid #0d6efd; outline-offset: -2px; }
+
+/* =====================================================================
+   PCU colorway: Blue and Silver (Philippine Christian University)
+   Re-colors Bootstrap through its own variables, so no page needs changing.
+   Change the four --pcu-* values to re-theme the whole system.
+   ===================================================================== */
+:root {
+  --pcu-navy:   #012a5e;   /* deep blue: sidebar, header bars, footer */
+  --pcu-blue:   #1c4aa0;   /* bright blue: buttons, links, active menu item */
+  --pcu-silver: #c7ced8;   /* silver: dividers, footer text, soft borders */
+  --pcu-mist:   #e8ecf3;   /* silvery blue page background */
+
+  --bs-dark: var(--pcu-navy);               --bs-dark-rgb: 1, 42, 94;
+  --bs-primary: var(--pcu-blue);            --bs-primary-rgb: 28, 74, 160;
+  --bs-secondary: #667487;                  --bs-secondary-rgb: 102, 116, 135;
+  --bs-info: #2f7fd0;                       --bs-info-rgb: 47, 127, 208;
+  --bs-link-color: var(--pcu-blue);         --bs-link-color-rgb: 28, 74, 160;
+  --bs-link-hover-color: var(--pcu-navy);   --bs-link-hover-color-rgb: 1, 42, 94;
+  --bs-secondary-bg: var(--pcu-mist);       --bs-secondary-bg-rgb: 232, 236, 243;
+  --bs-focus-ring-color: rgba(28, 74, 160, .25);
+}
+
+/* buttons */
+.btn-primary {
+  --bs-btn-bg: var(--pcu-blue); --bs-btn-border-color: var(--pcu-blue);
+  --bs-btn-hover-bg: var(--pcu-navy); --bs-btn-hover-border-color: var(--pcu-navy);
+  --bs-btn-active-bg: #001c40; --bs-btn-active-border-color: #001c40;
+  --bs-btn-disabled-bg: var(--pcu-blue); --bs-btn-disabled-border-color: var(--pcu-blue);
+  --bs-btn-focus-shadow-rgb: 28, 74, 160;
+}
+.btn-dark {
+  --bs-btn-bg: var(--pcu-navy); --bs-btn-border-color: var(--pcu-navy);
+  --bs-btn-hover-bg: var(--pcu-blue); --bs-btn-hover-border-color: var(--pcu-blue);
+  --bs-btn-active-bg: var(--pcu-blue); --bs-btn-active-border-color: var(--pcu-blue);
+  --bs-btn-disabled-bg: var(--pcu-navy); --bs-btn-disabled-border-color: var(--pcu-navy);
+  --bs-btn-focus-shadow-rgb: 1, 42, 94;
+}
+.btn-outline-dark {
+  --bs-btn-color: var(--pcu-navy); --bs-btn-border-color: var(--pcu-navy);
+  --bs-btn-hover-bg: var(--pcu-navy); --bs-btn-hover-border-color: var(--pcu-navy);
+  --bs-btn-active-bg: var(--pcu-navy); --bs-btn-active-border-color: var(--pcu-navy);
+  --bs-btn-focus-shadow-rgb: 1, 42, 94;
+}
+.btn-info { --bs-btn-bg: var(--bs-info); --bs-btn-border-color: var(--bs-info); --bs-btn-color: #fff;
+            --bs-btn-hover-bg: var(--pcu-blue); --bs-btn-hover-border-color: var(--pcu-blue); --bs-btn-hover-color: #fff;
+            --bs-btn-active-bg: var(--pcu-navy); --bs-btn-active-border-color: var(--pcu-navy); --bs-btn-active-color: #fff; }
+
+/* frame: navy sidebar and header, silver dividers, silvery page background */
+aside.bg-dark { border-right: 1px solid rgba(199, 206, 216, .25); }
+header.bg-dark { box-shadow: inset 0 -3px 0 var(--pcu-silver); }
+.border-secondary { border-color: rgba(199, 206, 216, .28) !important; }
+.nav-link.text-white-50 { color: rgba(199, 206, 216, .85) !important; }
+.nav-link.text-white-50:hover { color: #fff !important; background: rgba(255, 255, 255, .07); }
+.fixtrack-footer { background-color: var(--pcu-navy); box-shadow: inset 0 3px 0 var(--pcu-silver); color: #fff; }
+.fixtrack-footer .text-white-50 { color: var(--pcu-silver) !important; }
+.card { --bs-card-border-color: #d3d9e3; }
+.card-header.bg-dark { border-bottom: 0; }
+.nav-tabs .nav-link.active { color: var(--pcu-navy); border-top: 3px solid var(--pcu-blue); font-weight: 600; }
+.nav-tabs .nav-link { color: #4c5b72; }
+.breadcrumb-item.active { color: var(--pcu-navy); font-weight: 500; }
+
+/* tables and DataTables */
+.table-striped > tbody > tr:nth-of-type(odd) > * { --bs-table-bg-type: rgba(1, 42, 94, .035); }
+.table-hover > tbody > tr:hover > * { --bs-table-bg-state: rgba(28, 74, 160, .08); }
+.fx-dt .page-link { color: var(--pcu-blue); }
+.fx-dt .active > .page-link { background-color: var(--pcu-blue); border-color: var(--pcu-blue); color: #fff; }
+.fx-dt .form-control:focus, .fx-dt .form-select:focus { border-color: var(--pcu-blue); box-shadow: 0 0 0 .2rem rgba(28, 74, 160, .2); }
+
+/* login */
+body.login-page { background: linear-gradient(135deg, var(--pcu-navy) 0%, var(--pcu-blue) 100%); }
+.login-card { box-shadow: 0 0 0 4px rgba(199, 206, 216, .55), 0 18px 40px rgba(0, 0, 0, .3); }
+.login-input:focus { border-color: var(--pcu-blue); box-shadow: 0 0 0 .2rem rgba(28, 74, 160, .18); }
+.btn-signin { background: linear-gradient(180deg, var(--pcu-blue), var(--pcu-navy)); box-shadow: 0 6px 14px rgba(1, 42, 94, .35); }
+
+/* other bits that used their own blues */
+.acct-hero { background: linear-gradient(135deg, var(--pcu-navy) 0%, var(--pcu-blue) 100%); box-shadow: 0 8px 24px rgba(1, 42, 94, .35); }
+.acct-pencil { background: var(--pcu-silver); color: var(--pcu-navy); border-color: var(--pcu-blue); }
+.acct-pencil:hover { background: #fff; }
+.acct-wrap .btn-navy { background: linear-gradient(90deg, var(--pcu-blue), var(--pcu-navy)); }
+.acct-tabs .nav-link.active { background: var(--pcu-mist); color: var(--pcu-navy); border-bottom-color: var(--pcu-navy); }
+.report-card { border-color: var(--pcu-navy); }
+#analytics { --an-bar: var(--pcu-blue); --an-grid: #d9dee6; --an-muted: #5b6a80; }
+.report-scroll::-webkit-scrollbar-thumb { background: var(--pcu-blue); }
+.report-scroll::-webkit-scrollbar-thumb:hover { background: var(--pcu-navy); }
+
+/* ---- staff picker with profile pictures (report details popup) ---- */
+.rm-pick-av { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; flex: none; }
+.rm-pick-ini { display: inline-flex; align-items: center; justify-content: center; background: var(--pcu-mist, #e8ecf3); color: var(--pcu-navy, #012a5e); font-size: .7rem; font-weight: 600; }
+.rm-pick-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; text-align: left; }
+.rm-pick-name { font-weight: 500; font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rm-pick-sub { font-size: .72rem; color: #6b7a90; }
+.rm-pick-list { border: 1px solid #ced4da; border-radius: .375rem; margin-top: .25rem; background: #fff; max-height: 230px; overflow-y: auto; }
+.rm-pick-item { display: flex; align-items: center; gap: .6rem; width: 100%; padding: .4rem .6rem; border: 0; background: none; text-align: left; }
+.rm-pick-item:hover:not(:disabled) { background: var(--pcu-mist, #e8ecf3); }
+.rm-pick-item.is-selected { background: #d6e4f7; }
+.rm-pick-item.is-disabled { opacity: .5; cursor: not-allowed; }
+.rm-pick-list[hidden], #rm-assign-picker[hidden] { display: none; }

@@ -42,6 +42,12 @@ class User extends Authenticatable
     }
 
     /** Only the ICTC admin manages the User and Maintenance Staff accounts */
+    /** Users and maintenance staff cannot change their own profile picture: the ICTC administrator sets it for them */
+    public function canChangeOwnPicture(): bool
+    {
+        return $this->isAdmin();
+    }
+
     public function canManageAccounts(): bool
     {
         return $this->isAdmin() && $this->adminOffice() !== 'GSO';

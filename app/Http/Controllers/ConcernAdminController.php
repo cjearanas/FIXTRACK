@@ -1,0 +1,200 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ConcernItem;
+use App\Models\ConcernType;
+use App\Models\Report;
+use App\Support\Campus;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * ICTC admin: edit the concern types and the items people can pick (Report an Issue).
+ * Standard types keep their name (the system's rules depend on it) but can be switched off and their items edited.
+ */
+class ConcernAdminController extends Controller
+{
+    private const PROTECTED_ITEM = 'Other';        // the "type it yourself" item: must stay
+
+    public function index()
+    {
+        $types = ConcernType::orderBy('sort')->orderBy('id')->get();
+        $items = [];
+        foreach (ConcernItem::orderBy('sort')->orderBy('id')->get() as $i) {
+            $items[$i->type_id][] = $i;
+        }
+        $reportsByType = [];
+        $reportsByItem = [];
+        foreach (Report::all() as $r) {
+            $reportsByType[$r->type] = ($reportsByType[$r->type] ?? 0) + 1;
+            $reportsByItem[$r->type . '|' . $r->item] = ($reportsByItem[$r->type . '|' . $r->item] ?? 0) + 1;
+        }
+        return view('admin.concerns', [
+            'types'         => $types,
+            'items'         => $items,
+            'reportsByType' => $reportsByType,
+            'reportsByItem' => $reportsByItem,
+            'builtin'       => Campus::BUILTIN_TYPES,
+            'errorsList'    => array_unique((array)session('facility_errors', [])),
+        ]);
+    }
+
+    /** Add or edit a concern type or an item. kind = type | item */
+    public function save(Request $request)
+    {
+        $kind = (string)$request->input('kind');
+        $id   = (int)$request->input('id', 0);
+        $back = route('admin.concerns');
+        if (!in_array($kind, ['type', 'item'], true)) {
+            return redirect($back);
+        }
+        $errors = [];
+        $max = $kind === 'type' ? 40 : 50;
+
+        $raw = (string)$request->input('name', '');
+        $names = $kind === 'item' && !$id ? preg_split('/\R/u', $raw) : [$raw];
+        $names = array_values(array_filter(array_map(fn($n) => trim(preg_replace('/\s+/u', ' ', (string)$n)), $names), fn($n) => $n !== ''));
+        $names = array_values(array_intersect_key($names, array_unique(array_map('mb_strtolower', $names))));   // drop repeats, ignoring capital letters
+        if (!$names) {
+            $errors[] = 'Please type a name.';
+        }
+        foreach ($names as $n) {
+            if (mb_strlen($n) > $max) {
+                $errors[] = '"' . mb_substr($n, 0, 30) . '…" is too long (max ' . $max . ' characters).';
+            }
+        }
+
+        if ($kind === 'type') {
+            $existing = $id ? ConcernType::find($id) : null;
+            if ($id && !$existing) {
+                $errors[] = 'That concern type was not found.';
+            }
+            $dept = (string)$request->input('department', 'GSO');
+            if (!in_array($dept, ['ICTC', 'GSO'], true)) {
+                $errors[] = 'Please choose who handles this concern type.';
+            }
+            if ($existing && in_array($existing->name, Campus::BUILTIN_TYPES, true)) {
+                $errors[] = 'Standard concern types cannot be renamed. You can switch them off or edit their items.';
+            }
+            foreach ($names as $n) {
+                foreach (ConcernType::all() as $o) {
+                    if ((int)$o->id !== $id && mb_strtolower($o->name) === mb_strtolower($n)) {
+                        $errors[] = 'There is already a concern type called "' . $o->name . '".';
+                    }
+                }
+            }
+            if ($errors) {
+                return redirect($back)->with('facility_errors', $errors);
+            }
+            $name = $names[0];
+            if ($existing) {
+                if ($name !== $existing->name) {
+                    Report::where('type', $existing->name)->update(['type' => $name]);
+                }
+                // who handles it can only change while no report of this type exists
+                if ($dept !== $existing->department && Report::where('type', $name)->count() === 0) {
+                    $existing->department = $dept;
+                }
+                $existing->name = $name;
+                $existing->save();
+                $msg = 'Concern type updated.';
+            } else {
+                $sort = ConcernType::all()->count() ? max(array_map(fn($x) => (int)$x->sort, ConcernType::all()->all())) : 0;
+                ConcernType::create(['name' => $name, 'department' => $dept, 'active' => true, 'sort' => $sort + 1]);
+                $msg = 'Concern type added. Now add the items people can choose for it.';
+            }
+        } else {
+            $existing = $id ? ConcernItem::find($id) : null;
+            $typeId = $existing ? (int)$existing->type_id : (int)$request->input('parent_id', 0);
+            $type = ConcernType::find($typeId);
+            if (!$type) {
+                $errors[] = 'That concern type was not found.';
+            }
+            if ($id && !$existing) {
+                $errors[] = 'That item was not found.';
+            }
+            if ($existing && $existing->name === self::PROTECTED_ITEM && $names && $names[0] !== self::PROTECTED_ITEM) {
+                $errors[] = '"Other" is where people type their own item, so it cannot be renamed.';
+            }
+            if ($type) {
+                foreach ($names as $n) {
+                    foreach (ConcernItem::where('type_id', $type->id)->get() as $o) {
+                        if ((int)$o->id !== $id && mb_strtolower($o->name) === mb_strtolower($n)) {
+                            $errors[] = '"' . $type->name . '" already has an item called "' . $o->name . '".';
+                        }
+                    }
+                }
+            }
+            if ($errors) {
+                return redirect($back)->with('facility_errors', $errors);
+            }
+            if ($existing) {
+                if ($names[0] !== $existing->name) {
+                    Report::where('type', $type->name)->where('item', $existing->name)->update(['item' => $names[0]]);
+                }
+                $existing->name = $names[0];
+                $existing->save();
+                $msg = 'Item updated.';
+            } else {
+                $sort = ConcernItem::where('type_id', $type->id)->count() ? max(array_map(fn($x) => (int)$x->sort, ConcernItem::where('type_id', $type->id)->get()->all())) : 0;
+                foreach ($names as $n) {
+                    ConcernItem::create(['type_id' => $type->id, 'name' => $n, 'base' => null, 'active' => true, 'sort' => ++$sort]);
+                }
+                $msg = count($names) > 1 ? count($names) . ' items added.' : 'Item added.';
+            }
+        }
+        Campus::forget();
+        return redirect($back)->with('flash', ['type' => 'success', 'msg' => $msg]);
+    }
+
+    /** Switch off (hidden from Report an Issue) or on again */
+    public function toggle(Request $request, string $kind, int $id)
+    {
+        $m = $kind === 'type' ? ConcernType::find($id) : ConcernItem::find($id);
+        if (!$m) {
+            return redirect()->route('admin.concerns')->with('flash', ['type' => 'warning', 'msg' => 'Not found.']);
+        }
+        if (($kind === 'type' && $m->name === 'Other') || ($kind === 'item' && $m->name === self::PROTECTED_ITEM)) {
+            return redirect()->route('admin.concerns')->with('flash', ['type' => 'warning', 'msg' => '"Other" must stay switched on, so people can report things that are not on the list.']);
+        }
+        $m->active = !$m->active;
+        $m->save();
+        Campus::forget();
+        return redirect()->route('admin.concerns')->with('flash', ['type' => 'success',
+            'msg' => ($kind === 'type' ? 'Concern type ' : 'Item ') . ($m->active ? 'switched on.' : 'switched off. Old reports are kept.')]);
+    }
+
+    /** Remove for good: only when no report uses it */
+    public function delete(Request $request, string $kind, int $id)
+    {
+        $m = $kind === 'type' ? ConcernType::find($id) : ConcernItem::find($id);
+        $back = route('admin.concerns');
+        if (!$m) {
+            return redirect($back)->with('flash', ['type' => 'warning', 'msg' => 'Not found.']);
+        }
+        if ($kind === 'type') {
+            if (in_array($m->name, Campus::BUILTIN_TYPES, true)) {
+                return redirect($back)->with('flash', ['type' => 'warning', 'msg' => 'Standard concern types cannot be removed. Switch it off instead.']);
+            }
+            if (Report::where('type', $m->name)->count() > 0) {
+                return redirect($back)->with('flash', ['type' => 'warning', 'msg' => 'This concern type has reports, so it cannot be removed. Switch it off instead.']);
+            }
+            DB::transaction(function () use ($m) {
+                ConcernItem::where('type_id', $m->id)->delete();
+                $m->delete();
+            });
+        } else {
+            $type = ConcernType::find($m->type_id);
+            if ($m->name === self::PROTECTED_ITEM) {
+                return redirect($back)->with('flash', ['type' => 'warning', 'msg' => '"Other" cannot be removed.']);
+            }
+            if ($type && Report::where('type', $type->name)->where('item', $m->name)->count() > 0) {
+                return redirect($back)->with('flash', ['type' => 'warning', 'msg' => 'This item has reports, so it cannot be removed. Switch it off instead.']);
+            }
+            $m->delete();
+        }
+        Campus::forget();
+        return redirect($back)->with('flash', ['type' => 'success', 'msg' => ($kind === 'type' ? 'Concern type' : 'Item') . ' removed.']);
+    }
+}

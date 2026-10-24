@@ -3,7 +3,7 @@
   // Profile picture: check the file, then upload automatically
   var input = document.getElementById('avatarInput');
   var err = document.getElementById('clientErr');
-  input.addEventListener('change', function () {
+  if (input) input.addEventListener('change', function () {
     var f = input.files[0];
     if (!f) return;
     var okType = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].indexOf(f.type) !== -1;

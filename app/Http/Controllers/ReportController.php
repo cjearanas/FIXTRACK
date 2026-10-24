@@ -161,21 +161,17 @@ class ReportController extends Controller
             }
         }
 
-        // Building photos: public/images/<slug>.jpg|jpeg|png|webp or public/assets/buildings/<slug>.(same)
-        // wins over the drawn placeholder public/assets/buildings/<slug>.svg
+        // Building photos: one uploaded on the Facilities page, else a file in public/images, else a drawn placeholder
+        $uploaded = [];
+        try {
+            foreach (\App\Models\Building::all() as $bd) {
+                $uploaded[$bd->name] = $bd->photo;
+            }
+        } catch (\Throwable $e) {
+        }
         $buildingImages = [];
         foreach (array_keys($campus) as $b) {
-            $slug = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($b)), '-');
-            $img  = 'assets/buildings/' . $slug . '.svg';
-            foreach (['images', 'assets/buildings'] as $dir) {
-                foreach (['jpg', 'jpeg', 'png', 'webp'] as $ext) {
-                    if (is_file(public_path($dir . '/' . $slug . '.' . $ext))) {
-                        $img = $dir . '/' . $slug . '.' . $ext;
-                        break 2;
-                    }
-                }
-            }
-            $buildingImages[$b] = asset($img);
+            $buildingImages[$b] = Campus::buildingImage($b, $uploaded[$b] ?? null);
         }
 
         $old = array_merge(
@@ -223,6 +219,17 @@ class ReportController extends Controller
             $errors[] = 'Description is too long (max 1000 characters).';
         }
 
+        // the typed item: "Other" concern type saves just the text, "Other" item of a type saves "Other: text"
+        $item = $old['item'];
+        if ($item === 'Other') {
+            $item = $old['type'] === 'Other' ? $old['item_other'] : 'Other: ' . $old['item_other'];
+        }
+
+        // one report per person for the same problem until it is resolved
+        if (!$errors && ($mine = ReportService::ownOpenReport($request->user(), $old['type'], $item, $old['building'], $old['floor'], $old['room']))) {
+            $errors[] = 'You already reported this problem (' . $mine->code . ') and it is not resolved yet. If it breaks again after this one is resolved, you can report it again.';
+        }
+
         $saved = [];
         if (!$errors) {
             $saved = Uploads::saveMany($request->file('files'), $errors);
@@ -235,14 +242,12 @@ class ReportController extends Controller
             return redirect()->route('report.create')->with('report_errors', $errors)->with('old_report', $old);
         }
 
-        // the typed item: "Other" concern type saves just the text, "Other" item of a type saves "Other: text"
-        $item = $old['item'];
-        if ($item === 'Other') {
-            $item = $old['type'] === 'Other' ? $old['item_other'] : 'Other: ' . $old['item_other'];
-        }
-
         $res = ReportService::add($request->user(), $old['type'], $item, $old['building'], $old['floor'],
             $old['room'], $old['description'], $saved);
+
+        if ($res['status'] === 'self') {                         // someone filed the same thing a moment ago
+            return redirect()->route('report.create')->with('report_errors', ['You already reported this problem (' . $res['code'] . ') and it is not resolved yet. If it breaks again after this one is resolved, you can report it again.'])->with('old_report', $old);
+        }
 
         return redirect()->route('log', ['submitted' => $res['status'] === 'new' ? '1' : $res['status'], 'n' => $res['count']]);
     }

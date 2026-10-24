@@ -1,0 +1,63 @@
+/* Facilities: fills the Add / Edit popup for a building, floor or room.
+   Buttons carry: data-kind, data-id (0 = new), data-parent, data-name, data-photo (url, buildings only). */
+document.addEventListener('DOMContentLoaded', function () {
+  var modalEl = document.getElementById('facilityModal');
+  if (!modalEl) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var LABEL = { building: 'building', floor: 'floor', room: 'room' };
+  var MAX   = { building: 60, floor: 40, room: 120 };
+  var HELP  = {
+    building: 'For example: Library Building',
+    floor: 'For example: Ground Floor, 2nd Floor, Basement',
+    room: 'For example: Room 101 (Library)'
+  };
+
+  modalEl.addEventListener('show.bs.modal', function (ev) {
+    var b = ev.relatedTarget;
+    if (!b) return;
+    var kind = b.dataset.kind, id = parseInt(b.dataset.id || '0', 10), editing = id > 0;
+    $('fac-kind').value = kind;
+    $('fac-id').value = id;
+    $('fac-parent').value = b.dataset.parent || 0;
+    $('facilityModalTitle').textContent = (editing ? 'Edit ' : 'Add ') + LABEL[kind];
+
+    // adding rooms: several at once, one per line; everything else is a single name
+    var many = kind === 'room' && !editing;
+    var one = $('fac-name'), list = $('fac-names');
+    one.hidden = many; one.disabled = many;
+    list.hidden = !many; list.disabled = !many;
+    one.maxLength = MAX[kind];
+    var field = many ? list : one;
+    field.value = editing ? (b.dataset.name || '') : '';
+    $('fac-name-label').textContent = many ? 'Room names (one per line)' : (LABEL[kind].charAt(0).toUpperCase() + LABEL[kind].slice(1) + ' name');
+    $('fac-name-help').textContent = many ? 'You can add one room or paste a whole list.' : HELP[kind];
+
+    $('fac-room-hint').hidden = kind !== 'room';
+    $('fac-rename-hint').hidden = !editing;
+
+    var showPhoto = kind === 'building';
+    $('fac-photo-box').hidden = !showPhoto;
+    $('fac-photo').value = '';
+    $('fac-remove-photo').checked = false;
+    var url = showPhoto && editing ? (b.dataset.photo || '') : '';
+    $('fac-photo-current').hidden = !url;
+    $('fac-photo-current').src = url;
+    $('fac-photo-remove-box').hidden = !url;
+  });
+
+  modalEl.addEventListener('shown.bs.modal', function () {
+    var f = $('fac-names').hidden ? $('fac-name') : $('fac-names');
+    f.focus();
+  });
+
+  // check the picture before it is sent
+  $('fac-photo').addEventListener('change', function () {
+    var f = this.files[0];
+    if (!f) return;
+    var ok = /^image\/(jpeg|png|webp|gif)$/.test(f.type);
+    if (!ok || f.size > 5 * 1024 * 1024) {
+      this.value = '';
+      if (window.Swal) Swal.fire({ icon: 'warning', title: 'Picture not accepted', text: ok ? 'The picture is larger than 5MB.' : 'Only JPG, PNG, WebP or GIF pictures are allowed.' });
+    }
+  });
+});

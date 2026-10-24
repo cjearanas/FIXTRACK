@@ -2,14 +2,86 @@
 
 namespace App\Support;
 
+use App\Models\Building;
+use App\Models\ConcernItem;
+use App\Models\ConcernType;
+use App\Models\Floor;
+use App\Models\Room;
+use Illuminate\Support\Facades\Schema;
+
 /**
  * Campus buildings, floors, rooms and the concern types / items offered for each room.
- * Edit layout() to match your campus.
+ * The buildings, floors and rooms are managed on the Facilities page (stored in the database);
+ * defaultLayout() is only the starting list that the database is filled with the first time.
  */
 class Campus
 {
-    /** Building => Floor => Rooms. Edit this to match your campus. */
+    /** Cached for the request, so the page does not ask the database again and again */
+    private static ?array $cache = null;
+    private static ?array $catalog = null;
+
+    public static function forget(): void
+    {
+        self::$cache = null;
+        self::$catalog = null;
+    }
+
+    /**
+     * Building => Floor => Rooms that can be reported (only active ones, in the order set on the Facilities page).
+     * Falls back to the built-in list if the facilities tables are not there yet.
+     */
     public static function layout(): array
+    {
+        if (self::$cache !== null) {
+            return self::$cache;
+        }
+        try {
+            if (!Schema::hasTable('buildings')) {
+                return self::$cache = self::defaultLayout();
+            }
+            $out = [];
+            $floors = [];
+            foreach (Floor::where('active', true)->orderBy('sort')->orderBy('id')->get() as $f) {
+                $floors[$f->building_id][] = $f;
+            }
+            $rooms = [];
+            foreach (Room::where('active', true)->orderBy('sort')->orderBy('id')->get() as $r) {
+                $rooms[$r->floor_id][] = $r->name;
+            }
+            foreach (Building::where('active', true)->orderBy('sort')->orderBy('id')->get() as $b) {
+                foreach ($floors[$b->id] ?? [] as $f) {
+                    if (!empty($rooms[$f->id])) {                 // a floor or building with no rooms left cannot be picked
+                        $out[$b->name][$f->name] = $rooms[$f->id];
+                    }
+                }
+            }
+            return self::$cache = $out;
+        } catch (\Throwable $e) {
+            return self::defaultLayout();
+        }
+    }
+
+    /** The photo shown for a building on Report an Issue */
+    public static function buildingImage(string $name, ?string $uploaded = null): string
+    {
+        if ($uploaded && is_file(public_path('uploads/' . basename($uploaded)))) {
+            return asset('uploads/' . rawurlencode($uploaded));
+        }
+        // public/images/<slug>.jpg|jpeg|png|webp or public/assets/buildings/<slug>.(same) wins over the drawn placeholder <slug>.svg
+        $slug = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($name)), '-');
+        foreach (['images', 'assets/buildings'] as $dir) {
+            foreach (['jpg', 'jpeg', 'png', 'webp'] as $ext) {
+                if (is_file(public_path($dir . '/' . $slug . '.' . $ext))) {
+                    return asset($dir . '/' . $slug . '.' . $ext);
+                }
+            }
+        }
+        $svg = 'assets/buildings/' . $slug . '.svg';
+        return asset(is_file(public_path($svg)) ? $svg : 'assets/buildings/default.svg');
+    }
+
+    /** Building => Floor => Rooms, as first built into the system (used once to fill the database). */
+    public static function defaultLayout(): array
     {
         // 'Room 101 (Graduate School Library)': number plus the name shown on the floor plan
         $r  = fn(string $no, string $name = ''): string => 'Room ' . $no . ($name === '' ? '' : ' (' . $name . ')');
@@ -153,29 +225,130 @@ class Campus
         return array_merge(array_flip($order), $layout);
     }
 
-    /** Concern type => Items. Edit freely. */
+    /** Types that the system's own rules depend on: they can be switched off and their items edited, but not renamed or removed */
+    public const BUILTIN_TYPES = ['Air Conditioning', 'Electrical', 'Furniture', 'Fire Safety', 'Cleaning', 'Device / Network',
+                                  'Leaking Pipe', 'Broken Window', 'Structure', 'Elevator', 'Other'];
+
+    /** The starting concern types: name => [department, items]. The database is filled with this once (see the facilities migration). */
+    public static function seedTypes(): array
+    {
+        return [
+            'Air Conditioning' => ['GSO', ['Air Conditioner Unit']],
+            'Electrical'       => ['GSO', ['Electric Fan', 'Light / Bulb']],
+            'Furniture'        => ['GSO', ['Whiteboard', 'Table', 'Chair']],
+            'Fire Safety'      => ['GSO', ['Fire Hose Cabinet']],
+            'Cleaning'         => ['GSO', ['Spilled Liquid', 'Trash / Garbage', 'Dirty Floor / Wall', 'Other']],
+            // technology (handled by ICTC): individual equipment, not a whole computer
+            'Device / Network' => ['ICTC', ['System Unit (CPU)', 'Monitor', 'Keyboard', 'Mouse', 'TV', 'Printer', 'Internet / Network', 'Other', 'CCTV']],
+            'Leaking Pipe'     => ['GSO', ['Faucet', 'Toilet', 'Sink', 'Water Pipe', 'Drainage', 'Other']],
+            'Broken Window'    => ['GSO', ['Window Glass', 'Window Frame', 'Window Lock', 'Curtain / Blinds', 'Other']],
+            // stairs, elevators and hallways
+            'Structure'        => ['GSO', ['Handrail', 'Steps / Flooring', 'Floor / Tile', 'Ceiling (leak / damage)', 'Wall / Paint', 'Door']],
+            'Elevator'         => ['GSO', ['Not Working / Stuck', 'Elevator Door', 'Button Panel', 'Elevator Light / Fan', 'Emergency Alarm / Phone']],
+            'Other'            => ['GSO', ['Other']],
+        ];
+    }
+
+    /** Items every ordinary room offers for a type (the rest are only for the rooms that need them) */
+    private const EVERYWHERE = [
+        'Air Conditioning' => ['Air Conditioner Unit'],
+        'Electrical'       => ['Electric Fan'],
+        'Furniture'        => ['Whiteboard', 'Table', 'Chair'],
+        'Fire Safety'      => ['Fire Hose Cabinet'],
+        'Cleaning'         => ['Spilled Liquid', 'Trash / Garbage', 'Dirty Floor / Wall', 'Other'],
+        'Device / Network' => ['System Unit (CPU)', 'Monitor', 'Keyboard', 'Mouse', 'TV', 'Printer', 'Internet / Network', 'Other'],
+        'Leaking Pipe'     => ['Faucet', 'Toilet', 'Sink', 'Water Pipe', 'Drainage', 'Other'],
+        'Broken Window'    => ['Window Glass', 'Window Frame', 'Window Lock', 'Curtain / Blinds', 'Other'],
+        'Other'            => ['Other'],
+    ];
+
+    /** Concern types and items as set on the Facilities page. Falls back to the starting list if the tables are not there yet. */
+    private static function catalog(): array
+    {
+        if (self::$catalog !== null) {
+            return self::$catalog;
+        }
+        $cat = ['types' => [], 'items' => [], 'db' => false];
+        try {
+            if (Schema::hasTable('concern_types')) {
+                $cat['db'] = true;
+                $names = [];
+                foreach (ConcernType::orderBy('sort')->orderBy('id')->get() as $t) {
+                    $cat['types'][$t->name] = ['department' => (string)$t->department, 'active' => (bool)$t->active, 'id' => (int)$t->id];
+                    $names[$t->id] = $t->name;
+                }
+                foreach (ConcernItem::orderBy('sort')->orderBy('id')->get() as $it) {
+                    if (isset($names[$it->type_id]) && $it->active) {
+                        $cat['items'][$names[$it->type_id]][] = ['name' => $it->name, 'base' => $it->base];
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            $cat = ['types' => [], 'items' => [], 'db' => false];
+        }
+        if (!$cat['db'] || !$cat['types']) {
+            $cat['types'] = [];
+            $cat['items'] = [];
+            foreach (self::seedTypes() as $name => [$dept, $items]) {
+                $cat['types'][$name] = ['department' => $dept, 'active' => true, 'id' => 0];
+                foreach ($items as $i) {
+                    $cat['items'][$name][] = ['name' => $i, 'base' => $i];
+                }
+            }
+        }
+        return self::$catalog = $cat;
+    }
+
+    /**
+     * The items to offer for a type: the listed standard items (by their original name, so renaming one
+     * is fine) that are still switched on, plus any items you added yourself.
+     */
+    private static function resolve(string $type, array $baseKeys): array
+    {
+        $have = self::catalog()['items'][$type] ?? [];
+        $out = [];
+        foreach ($baseKeys as $k) {
+            foreach ($have as $it) {
+                if ($it['base'] === $k) {
+                    $out[] = $it['name'];
+                }
+            }
+        }
+        foreach ($have as $it) {
+            if ($it['base'] === null) {
+                $out[] = $it['name'];
+            }
+        }
+        return array_values(array_unique($out));
+    }
+
+    private static function typeIsOn(string $type): bool
+    {
+        return !empty(self::catalog()['types'][$type]['active']);
+    }
+
+    /** Concern type => Items (the usual list for an ordinary room); only types that are switched on */
     public static function concernItems(): array
     {
-        // A normal room only has: air conditioner, electric fan, TV, whiteboard, table, chair and a fire hose cabinet.
-        return [
-            'Air Conditioning'   => ['Air Conditioner Unit'],
-            'Electrical'         => ['Electric Fan'],
-            'Furniture'          => ['Whiteboard', 'Table', 'Chair'],
-            'Fire Safety'        => ['Fire Hose Cabinet'],
-            'Cleaning'           => ['Spilled Liquid', 'Trash / Garbage', 'Dirty Floor / Wall', 'Other'],   // any room
-            // only offered for the rooms that need them (see room_concerns)
-            // technology (handled by ICTC): individual equipment, not a whole computer
-            'Device / Network' => ['System Unit (CPU)', 'Monitor', 'Keyboard', 'Mouse', 'TV', 'Printer', 'Internet / Network', 'Other'],
-            'Leaking Pipe'       => ['Faucet', 'Toilet', 'Sink', 'Water Pipe', 'Drainage', 'Other'],
-            'Broken Window'      => ['Window Glass', 'Window Frame', 'Window Lock', 'Curtain / Blinds', 'Other'],
-            'Other'              => ['Other'],
-        ];
+        $out = [];
+        foreach (self::catalog()['types'] as $name => $t) {
+            if ($t['active']) {
+                $out[$name] = self::resolve($name, self::EVERYWHERE[$name] ?? []);
+            }
+        }
+        return $out;
     }
 
     /** Offices, faculty rooms, libraries and clinics (as opposed to classrooms and labs) */
     public static function isOfficeRoom(string $room): bool
     {
         return (bool)preg_match('/office|registrar|treasury|accounting|internal audit|records room|admission|archives|dean|faculty room|guidance|discipline|clinic|library|HRD|research|\\bOSA\\b|president|union|purchasing|general services|external affairs|CBAA|\\bCAS\\b|\\bLRC\\b|conference|ictc/i', $room);
+    }
+
+    /** Stairs, elevators and hallways */
+    public static function isCommonArea(string $room): bool
+    {
+        return (bool)preg_match('/\\b(stairs?|stairway|elevator|lift|hallway|corridor)\\b/i', $room);
     }
 
     /**
@@ -185,8 +358,31 @@ class Campus
      */
     public static function itemOverrides(string $room): array
     {
+        $raw = self::rawOverrides($room);
+        $out = [];
+        foreach ($raw as $type => $keys) {
+            $out[$type] = self::resolve($type, $keys);
+        }
+        return $out;
+    }
+
+    private static function rawOverrides(string $room): array
+    {
         if (stripos($room, 'Comfort Room') !== false) {
             return [];
+        }
+        // stairs, elevators and hallways
+        if (self::isCommonArea($room)) {
+            if (preg_match('/elevator|lift/i', $room)) {
+                return ['Elevator' => ['Not Working / Stuck', 'Elevator Door', 'Button Panel', 'Elevator Light / Fan', 'Emergency Alarm / Phone'],
+                        'Electrical' => ['Light / Bulb'], 'Device / Network' => ['CCTV', 'Other']];
+            }
+            if (preg_match('/stair/i', $room)) {
+                return ['Structure' => ['Handrail', 'Steps / Flooring', 'Ceiling (leak / damage)', 'Wall / Paint'],
+                        'Electrical' => ['Light / Bulb'], 'Fire Safety' => ['Fire Hose Cabinet'], 'Device / Network' => ['CCTV', 'Other']];
+            }
+            return ['Structure' => ['Floor / Tile', 'Ceiling (leak / damage)', 'Wall / Paint', 'Door'],       // hallway
+                    'Electrical' => ['Light / Bulb', 'Electric Fan'], 'Fire Safety' => ['Fire Hose Cabinet'], 'Device / Network' => ['CCTV', 'Other']];
         }
         if (stripos($room, 'Computer Laboratory') !== false) {
             return ['Device / Network' => ['System Unit (CPU)', 'Monitor', 'Keyboard', 'Mouse', 'TV', 'Internet / Network', 'Other']];
@@ -219,28 +415,38 @@ class Campus
         return self::itemOverrides($room)[$type] ?? (self::concernItems()[$type] ?? []);
     }
 
-    /** Which maintenance department handles a concern: technology goes to ICTC, everything else to GSO */
+    /** Which maintenance department handles a concern type (set on the Facilities page; technology goes to ICTC) */
     public static function department(string $type): string
     {
+        $d = self::catalog()['types'][$type]['department'] ?? '';
+        if ($d === 'ICTC' || $d === 'GSO') {
+            return $d;
+        }
         return $type === 'Device / Network' ? 'ICTC' : 'GSO';
     }
 
     public static function roomConcerns(string $room): array
     {
-        // comfort rooms: pipes, windows, anything else
+        $custom = array_values(array_filter(array_keys(self::catalog()['types']), fn($n) => !in_array($n, self::BUILTIN_TYPES, true)));
+
         if (stripos($room, 'Comfort Room') !== false) {
-            return ['Leaking Pipe', 'Cleaning', 'Broken Window', 'Other'];
+            // comfort rooms: pipes, windows, anything else
+            $types = ['Leaking Pipe', 'Cleaning', 'Broken Window', 'Other'];
+        } elseif (self::isCommonArea($room)) {
+            $types = preg_match('/elevator|lift/i', $room)
+                ? array_merge(['Elevator', 'Electrical', 'Device / Network', 'Cleaning'], $custom, ['Other'])
+                : array_merge(['Structure', 'Electrical', 'Device / Network', 'Fire Safety', 'Cleaning'], $custom, ['Other']);
+        } else {
+            // a normal room: air conditioner, electric fan / TV, whiteboard / table / chair, fire hose cabinet
+            $types = ['Device / Network', 'Air Conditioning'];     // every room has at least the TV, which ICTC handles
+            // rooms with sinks and water lines
+            if (preg_match('/chem|science|physics|biology|h\\.e\\. lab|skills lab|nursing skills|canteen|clinic|mock hotel|chtm|practice house|crime scene|tailoring/i', $room)) {
+                $types[] = 'Leaking Pipe';
+            }
+            $types = array_merge($types, ['Electrical', 'Furniture', 'Fire Safety', 'Cleaning'], $custom, ['Other']);
         }
-        // a normal room: air conditioner, electric fan / TV, whiteboard / table / chair, fire hose cabinet
-        $types = [];
-        // computer labs and technology rooms also get computer and network concerns
-        $types[] = 'Device / Network';      // every room: at least the TV, which ICTC handles
-        $types[] = 'Air Conditioning';
-        // rooms with sinks and water lines
-        if (preg_match('/chem|science|physics|biology|h\\.e\\. lab|skills lab|nursing skills|canteen|clinic|mock hotel|chtm|practice house|crime scene|tailoring/i', $room)) {
-            $types[] = 'Leaking Pipe';
-        }
-        return array_merge($types, ['Electrical', 'Furniture', 'Fire Safety', 'Cleaning', 'Other']);
+        // only types that are switched on and still have something to pick
+        return array_values(array_filter($types, fn($t) => self::typeIsOn($t) && self::roomItems($room, $t)));
     }
 
     /** Can this maintenance staff account work on a concern of this type? (department must match) */

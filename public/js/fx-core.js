@@ -239,6 +239,7 @@ document.addEventListener('submit', function (e) {
           o.disabled = o.dataset.active !== '1' || full || wrongDept;
         });
         as.value = d.assignedId ? String(d.assignedId) : '';
+        renderPicker();
         if ($('rm-dept')) $('rm-dept').textContent = '(' + d.dept + ' staff only)';
       }
       refreshSave();
@@ -418,6 +419,81 @@ document.addEventListener('submit', function (e) {
   }
   if ($('rm-assign-select')) $('rm-assign-select').addEventListener('change', refreshSave);
 
+  // ----- Staff picker with profile pictures (the native <select> cannot show pictures) -----
+  function pickAvatar(o) {
+    var url = o && o.dataset.avatar;
+    if (url) {
+      var img = document.createElement('img');
+      img.src = url; img.alt = '';
+      img.className = 'rm-pick-av';
+      return img;
+    }
+    var s = document.createElement('span');
+    s.className = 'rm-pick-av rm-pick-ini';
+    if (o && o.value) s.textContent = o.dataset.initials || '';
+    else s.innerHTML = '<i class="bi bi-person-dash"></i>';
+    return s;
+  }
+  function pickLabel(o) {
+    var box = document.createElement('span');
+    box.className = 'rm-pick-text';
+    var name = document.createElement('span');
+    name.className = 'rm-pick-name';
+    name.textContent = o.value ? (o.dataset.name || o.textContent.trim()) : 'Unassigned';
+    box.appendChild(name);
+    if (o.value) {
+      var max = parseInt($('rm-assign-select').dataset.max, 10);
+      var jobs = parseInt(o.dataset.jobs, 10) || 0;
+      var sub = document.createElement('span');
+      sub.className = 'rm-pick-sub';
+      sub.textContent = jobs + '/' + max + ' jobs' + (jobs >= max ? ', full' : '') + (o.dataset.active === '1' ? '' : ', disabled');
+      box.appendChild(sub);
+    }
+    return box;
+  }
+  function closePicker() {
+    var list = $('rm-pick-list'), btn = $('rm-pick-btn');
+    if (list) list.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+  function renderPicker() {
+    var sel = $('rm-assign-select'), pk = $('rm-assign-picker'), btn = $('rm-pick-btn'), list = $('rm-pick-list');
+    if (!sel || !pk || !btn || !list) return;
+    sel.classList.add('d-none');                              // the picker replaces the plain select
+    pk.hidden = false;
+    closePicker();
+
+    var cur = sel.options[sel.selectedIndex];
+    btn.innerHTML = '';
+    btn.appendChild(pickAvatar(cur));
+    btn.appendChild(pickLabel(cur));
+
+    list.innerHTML = '';
+    Array.prototype.forEach.call(sel.options, function (o) {
+      if (o.hidden) return;                                    // another department's staff
+      var row = document.createElement('button');
+      row.type = 'button';
+      row.setAttribute('role', 'option');
+      row.className = 'rm-pick-item' + (o.value === sel.value ? ' is-selected' : '') + (o.disabled ? ' is-disabled' : '');
+      row.disabled = !!o.disabled;
+      row.appendChild(pickAvatar(o));
+      row.appendChild(pickLabel(o));
+      row.addEventListener('click', function () {
+        sel.value = o.value;
+        sel.dispatchEvent(new Event('change'));
+        renderPicker();
+      });
+      list.appendChild(row);
+    });
+  }
+  if ($('rm-pick-btn')) {
+    $('rm-pick-btn').addEventListener('click', function () {
+      var list = $('rm-pick-list');
+      list.hidden = !list.hidden;
+      this.setAttribute('aria-expanded', list.hidden ? 'false' : 'true');
+    });
+  }
+
   if (saveBtn) {
     saveBtn.addEventListener('click', function () {
       var form = $('rm-manage');
@@ -427,7 +503,7 @@ document.addEventListener('submit', function (e) {
         msg = sel.value === ''
           ? 'Remove the current assignment from ' + currentD.code + '?'
           : 'Assign ' + currentD.code + ' to ' + sel.options[sel.selectedIndex].text.trim() + '? The task goes to them right away and is set to In Progress.';
-        yes = 'Yes, save it';
+        yes = sel.value === '' ? 'Yes, remove it' : 'Yes, assign it';
       } else {
         msg = 'Save the change to ' + currentD.code + '?';
         yes = 'Yes, save it';

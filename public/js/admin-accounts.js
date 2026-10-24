@@ -30,11 +30,30 @@ document.addEventListener('DOMContentLoaded', function () {
       }
       el.value = a && a[k] !== undefined ? a[k] : (k === 'role' ? el.options[0].value : '');
     });
+    // profile picture: show the current one (if any); a new file or the remove tick is optional
+    $('f-avatar').value = '';
+    $('f-remove_avatar').checked = false;
+    var cur = $('f-avatar-current');
+    var url = editing && a.avatar_url ? a.avatar_url : '';
+    cur.hidden = !url;
+    cur.src = url || '';
+    $('f-avatar-remove-box').hidden = !url;
     $('f-password').value = '';
     setPasswordVisible(false);
     $('f-password').required = !editing;
     $('f-password-label').textContent = editing ? 'New password (leave blank to keep the current one)' : 'Password';
   }
+
+  // check the picture before it is sent
+  $('f-avatar').addEventListener('change', function () {
+    var f = this.files[0];
+    if (!f) return;
+    var okType = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].indexOf(f.type) !== -1;
+    if (!okType || f.size > 5 * 1024 * 1024) {
+      alert(!okType ? 'Only JPG, PNG, WebP or GIF pictures are allowed.' : 'The picture is larger than 5MB.');
+      this.value = '';
+    }
+  });
 
   modalEl.addEventListener('show.bs.modal', function (ev) {
     var btn = ev.relatedTarget;

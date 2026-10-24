@@ -35,7 +35,7 @@
       <span class="fw-semibold">{{ $pageTitle }}</span>
 
       <span class="d-flex flex-wrap align-items-center gap-3">
-        <span class="small text-white-50">Click a row to open its details</span>
+        
         @if ($me->isAdmin())
           <button type="button" class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#reportToolsModal">
             <i class="bi bi-printer me-1"></i>Print / Export

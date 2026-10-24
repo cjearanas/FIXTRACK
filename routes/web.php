@@ -3,7 +3,9 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdminAccountController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ConcernAdminController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FacilityController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TaskController;
@@ -50,6 +52,23 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::middleware('role:admin')->group(function () {
         Route::get('/maintenance-log/print', [ReportController::class, 'printReport'])->name('log.print');
         Route::get('/maintenance-log/export', [ReportController::class, 'exportCsv'])->name('log.export');
+    });
+
+    // Facilities (buildings, floors, rooms): ICTC admin only
+    Route::middleware('role:accounts')->group(function () {
+        Route::get('/admin/facilities', [FacilityController::class, 'index'])->name('admin.facilities');
+        Route::get('/admin/facilities/concerns', [ConcernAdminController::class, 'index'])->name('admin.concerns');
+        Route::post('/admin/facilities/concerns/save', [ConcernAdminController::class, 'save'])->name('admin.concerns.save');
+        Route::post('/admin/facilities/concerns/{kind}/{id}/toggle', [ConcernAdminController::class, 'toggle'])
+            ->whereIn('kind', ['type', 'item'])->whereNumber('id')->name('admin.concerns.toggle');
+        Route::post('/admin/facilities/concerns/{kind}/{id}/delete', [ConcernAdminController::class, 'delete'])
+            ->whereIn('kind', ['type', 'item'])->whereNumber('id')->name('admin.concerns.delete');
+        Route::get('/admin/facilities/building/{id}', [FacilityController::class, 'show'])->whereNumber('id')->name('admin.facilities.building');
+        Route::post('/admin/facilities/save', [FacilityController::class, 'save'])->name('admin.facilities.save');
+        Route::post('/admin/facilities/{kind}/{id}/toggle', [FacilityController::class, 'toggle'])
+            ->whereIn('kind', ['building', 'floor', 'room'])->whereNumber('id')->name('admin.facilities.toggle');
+        Route::post('/admin/facilities/{kind}/{id}/delete', [FacilityController::class, 'delete'])
+            ->whereIn('kind', ['building', 'floor', 'room'])->whereNumber('id')->name('admin.facilities.delete');
     });
 
     // User and Maintenance Staff accounts: ICTC admin only
