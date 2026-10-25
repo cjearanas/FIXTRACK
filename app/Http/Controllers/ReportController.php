@@ -150,10 +150,10 @@ class ReportController extends Controller
 
         $roomTypes = [];
         $itemOverrides = [];
-        foreach ($campus as $floors) {
-            foreach ($floors as $rooms) {
+        foreach ($campus as $bName => $floors) {
+            foreach ($floors as $fName => $rooms) {
                 foreach ($rooms as $rm) {
-                    $roomTypes[$rm] = Campus::roomConcerns($rm);
+                    $roomTypes[$bName . '|' . $fName . '|' . $rm] = Campus::roomConcerns($rm, $bName, $fName);   // keyed by place: room names repeat
                     if (Campus::itemOverrides($rm)) {
                         $itemOverrides[$rm] = Campus::itemOverrides($rm);
                     }
@@ -208,7 +208,7 @@ class ReportController extends Controller
         } elseif (!in_array($old['room'], $campus[$old['building']][$old['floor']], true)) {
             $errors[] = 'Please select a room.';
         }
-        if (!isset($items[$old['type']]) || !in_array($old['type'], Campus::roomConcerns($old['room']), true)) {
+        if (!isset($items[$old['type']]) || !in_array($old['type'], Campus::roomConcerns($old['room'], $old['building'], $old['floor']), true)) {
             $errors[] = 'Please select a concern type that fits the room.';
         } elseif (!in_array($old['item'], Campus::roomItems($old['room'], $old['type']), true)) {
             $errors[] = 'Please select an item.';

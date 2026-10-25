@@ -59,6 +59,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/admin/facilities', [FacilityController::class, 'index'])->name('admin.facilities');
         Route::get('/admin/facilities/concerns', [ConcernAdminController::class, 'index'])->name('admin.concerns');
         Route::post('/admin/facilities/concerns/save', [ConcernAdminController::class, 'save'])->name('admin.concerns.save');
+        Route::post('/admin/facilities/concerns/rooms', [ConcernAdminController::class, 'rooms'])->name('admin.concerns.rooms');
         Route::post('/admin/facilities/concerns/{kind}/{id}/toggle', [ConcernAdminController::class, 'toggle'])
             ->whereIn('kind', ['type', 'item'])->whereNumber('id')->name('admin.concerns.toggle');
         Route::post('/admin/facilities/concerns/{kind}/{id}/delete', [ConcernAdminController::class, 'delete'])

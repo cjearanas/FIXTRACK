@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Building;
 use App\Models\ConcernItem;
 use App\Models\ConcernType;
+use App\Models\ConcernTypeRoom;
 use App\Models\Floor;
 use App\Models\Room;
 use Illuminate\Support\Facades\Schema;
@@ -274,8 +275,29 @@ class Campus
                 $cat['db'] = true;
                 $names = [];
                 foreach (ConcernType::orderBy('sort')->orderBy('id')->get() as $t) {
-                    $cat['types'][$t->name] = ['department' => (string)$t->department, 'active' => (bool)$t->active, 'id' => (int)$t->id];
+                    $cat['types'][$t->name] = ['department' => (string)$t->department, 'active' => (bool)$t->active, 'id' => (int)$t->id,
+                                               'scope' => $t->scope === 'selected' ? 'selected' : 'all', 'places' => []];
                     $names[$t->id] = $t->name;
+                }
+                // types limited to chosen rooms: remember them as "building|floor|room" keys
+                if (array_filter($cat['types'], fn($t) => $t['scope'] === 'selected')) {
+                    $place = [];
+                    $bn = [];
+                    foreach (Building::all() as $b) {
+                        $bn[$b->id] = $b->name;
+                    }
+                    $fl = [];
+                    foreach (Floor::all() as $f) {
+                        $fl[$f->id] = [$bn[$f->building_id] ?? '', $f->name];
+                    }
+                    foreach (Room::all() as $r) {
+                        $place[$r->id] = ($fl[$r->floor_id][0] ?? '') . '|' . ($fl[$r->floor_id][1] ?? '') . '|' . $r->name;
+                    }
+                    foreach (ConcernTypeRoom::all() as $row) {
+                        if (isset($names[$row->type_id], $place[$row->room_id])) {
+                            $cat['types'][$names[$row->type_id]]['places'][$place[$row->room_id]] = true;
+                        }
+                    }
                 }
                 foreach (ConcernItem::orderBy('sort')->orderBy('id')->get() as $it) {
                     if (isset($names[$it->type_id]) && $it->active) {
@@ -290,7 +312,7 @@ class Campus
             $cat['types'] = [];
             $cat['items'] = [];
             foreach (self::seedTypes() as $name => [$dept, $items]) {
-                $cat['types'][$name] = ['department' => $dept, 'active' => true, 'id' => 0];
+                $cat['types'][$name] = ['department' => $dept, 'active' => true, 'id' => 0, 'scope' => 'all', 'places' => []];
                 foreach ($items as $i) {
                     $cat['items'][$name][] = ['name' => $i, 'base' => $i];
                 }
@@ -415,6 +437,16 @@ class Campus
         return self::itemOverrides($room)[$type] ?? (self::concernItems()[$type] ?? []);
     }
 
+    /** Is this concern type allowed at this place? (types limited to chosen rooms on the Facilities page) */
+    private static function typeAllowedAt(string $type, string $building, string $floor, string $room): bool
+    {
+        $t = self::catalog()['types'][$type] ?? null;
+        if (!$t || $t['scope'] !== 'selected') {
+            return true;
+        }
+        return isset($t['places'][$building . '|' . $floor . '|' . $room]);
+    }
+
     /** Which maintenance department handles a concern type (set on the Facilities page; technology goes to ICTC) */
     public static function department(string $type): string
     {
@@ -425,17 +457,23 @@ class Campus
         return $type === 'Device / Network' ? 'ICTC' : 'GSO';
     }
 
-    public static function roomConcerns(string $room): array
+    /**
+     * The concern types offered in a room. Pass the building and floor too, so types an admin limited to
+     * chosen rooms can be matched to the exact room (room names repeat, for example "Stairs").
+     */
+    public static function roomConcerns(string $room, string $building = '', string $floor = ''): array
     {
-        $custom = array_values(array_filter(array_keys(self::catalog()['types']), fn($n) => !in_array($n, self::BUILTIN_TYPES, true)));
+        $cat = self::catalog()['types'];
+        $custom = array_values(array_filter(array_keys($cat), fn($n) => !in_array($n, self::BUILTIN_TYPES, true)));
+        $comfort = stripos($room, 'Comfort Room') !== false;
 
-        if (stripos($room, 'Comfort Room') !== false) {
+        if ($comfort) {
             // comfort rooms: pipes, windows, anything else
-            $types = ['Leaking Pipe', 'Cleaning', 'Broken Window', 'Other'];
+            $types = ['Leaking Pipe', 'Cleaning', 'Broken Window'];
         } elseif (self::isCommonArea($room)) {
             $types = preg_match('/elevator|lift/i', $room)
-                ? array_merge(['Elevator', 'Electrical', 'Device / Network', 'Cleaning'], $custom, ['Other'])
-                : array_merge(['Structure', 'Electrical', 'Device / Network', 'Fire Safety', 'Cleaning'], $custom, ['Other']);
+                ? ['Elevator', 'Electrical', 'Device / Network', 'Cleaning']
+                : ['Structure', 'Electrical', 'Device / Network', 'Fire Safety', 'Cleaning'];
         } else {
             // a normal room: air conditioner, electric fan / TV, whiteboard / table / chair, fire hose cabinet
             $types = ['Device / Network', 'Air Conditioning'];     // every room has at least the TV, which ICTC handles
@@ -443,10 +481,18 @@ class Campus
             if (preg_match('/chem|science|physics|biology|h\\.e\\. lab|skills lab|nursing skills|canteen|clinic|mock hotel|chtm|practice house|crime scene|tailoring/i', $room)) {
                 $types[] = 'Leaking Pipe';
             }
-            $types = array_merge($types, ['Electrical', 'Furniture', 'Fire Safety', 'Cleaning'], $custom, ['Other']);
+            $types = array_merge($types, ['Electrical', 'Furniture', 'Fire Safety', 'Cleaning']);
         }
-        // only types that are switched on and still have something to pick
-        return array_values(array_filter($types, fn($t) => self::typeIsOn($t) && self::roomItems($room, $t)));
+        // types the admin added: everywhere except comfort rooms, or only the rooms chosen for them
+        foreach ($custom as $n) {
+            if (($cat[$n]['scope'] ?? 'all') === 'selected' ? self::typeAllowedAt($n, $building, $floor, $room) : !$comfort) {
+                $types[] = $n;
+            }
+        }
+        $types[] = 'Other';
+
+        // only types that are switched on, allowed here and with something to pick
+        return array_values(array_filter($types, fn($t) => self::typeIsOn($t) && self::typeAllowedAt($t, $building, $floor, $room) && self::roomItems($room, $t)));
     }
 
     /** Can this maintenance staff account work on a concern of this type? (department must match) */

@@ -71,9 +71,10 @@
     if (n === 2) { $('chipBuilding').textContent = building.value; drawFloors(); }
     if (n === 3) {
       $('chipPlace').textContent = building.value + ' · ' + floor.value + ' · ' + room.value;
-      if (!type.options.length || type.dataset.room !== room.value) {
-        type.dataset.room = room.value;
-        fill(type, (roomTypes[room.value] || []), 'Select a concern type', old.room === room.value ? old.type : '');
+      var placeKey = building.value + '|' + floor.value + '|' + room.value;
+      if (!type.options.length || type.dataset.room !== placeKey) {
+        type.dataset.room = placeKey;
+        fill(type, (roomTypes[building.value + '|' + floor.value + '|' + room.value] || []), 'Select a concern type', old.room === room.value ? old.type : '');
         fillItems(old.room === room.value ? (old.type === 'Other' ? 'Other' : (old.item || '').replace(/^Other: .*/, 'Other')) : '');
         if (old.room === room.value && old.item_other) itemOther.value = old.item_other;
       }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Building;
+use App\Models\ConcernTypeRoom;
 use App\Models\Floor;
 use App\Models\Report;
 use App\Models\Room;
@@ -257,12 +258,14 @@ class FacilityController extends Controller
         DB::transaction(function () use ($kind, $m) {
             if ($kind === 'building') {
                 foreach (Floor::where('building_id', $m->id)->get() as $f) {
-                    Room::where('floor_id', $f->id)->delete();
+                    $this->dropRooms((int)$f->id);
                 }
                 Floor::where('building_id', $m->id)->delete();
                 Uploads::deleteFile($m->photo);
             } elseif ($kind === 'floor') {
-                Room::where('floor_id', $m->id)->delete();
+                $this->dropRooms((int)$m->id);
+            } else {
+                ConcernTypeRoom::where('room_id', $m->id)->delete();
             }
             $m->delete();
         });
@@ -272,6 +275,15 @@ class FacilityController extends Controller
     }
 
     // ---------------------------------------------------------------- helpers
+
+    /** Remove all rooms of a floor, and the room choices of concern types that pointed at them */
+    private function dropRooms(int $floorId): void
+    {
+        foreach (Room::where('floor_id', $floorId)->get() as $r) {
+            ConcernTypeRoom::where('room_id', $r->id)->delete();
+        }
+        Room::where('floor_id', $floorId)->delete();
+    }
 
     private function find(string $kind, int $id)
     {

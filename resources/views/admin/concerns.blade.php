@@ -33,6 +33,7 @@
       $rows = $items[$t->id] ?? [];
       $isBuiltin = in_array($t->name, $builtin, true);
       $tReports = $reportsByType[$t->name] ?? 0;
+      $sc = $scopes[$t->id] ?? ['scope' => 'all', 'rooms' => []];
     @endphp
     <div class="card mb-3">
       <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -41,11 +42,18 @@
           <span class="badge text-bg-{{ $t->department === 'ICTC' ? 'primary' : 'secondary' }} ms-1">{{ $t->department }}</span>
           <span class="badge text-bg-light border ms-1">{{ count($rows) }} items</span>
           @if ($isBuiltin)<span class="badge text-bg-light border ms-1">Standard</span>@endif
+          @if ($t->name !== 'Other')
+            <span class="badge text-bg-{{ $sc['scope'] === 'selected' ? 'info' : 'light border' }} ms-1">{{ $sc['scope'] === 'selected' ? count($sc['rooms']) . ' chosen rooms' : 'All rooms' }}</span>
+          @endif
           @if (!$t->active)<span class="badge text-bg-warning ms-1">Switched off</span>@endif
         </span>
         <div class="d-flex flex-wrap gap-1">
           <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#concernModal"
                   data-kind="item" data-id="0" data-parent="{{ $t->id }}"><i class="bi bi-plus-lg"></i> Add items</button>
+          @if ($t->name !== 'Other')
+            <button type="button" class="btn btn-outline-dark btn-sm" data-bs-toggle="modal" data-bs-target="#roomsModal"
+                    data-type="{{ $t->id }}"><i class="bi bi-door-open"></i> Rooms</button>
+          @endif
           @if (!$isBuiltin)
             <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#concernModal"
                     data-kind="type" data-id="{{ $t->id }}" data-name="{{ $t->name }}" data-department="{{ $t->department }}"
@@ -118,8 +126,12 @@
 
 @section('modals')
   @include('partials.concern-modal')
+  @include('partials.concern-rooms-modal')
 @endsection
 
 @push('scripts')
+  <script>
+    window.FX_SCOPE = { tree: {!! json_encode($tree, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}, types: {!! json_encode($scopes, JSON_HEX_TAG | JSON_HEX_AMP | JSON_FORCE_OBJECT) !!} };
+  </script>
   <script src="{{ asset('js/concerns.js') }}"></script>
 @endpush

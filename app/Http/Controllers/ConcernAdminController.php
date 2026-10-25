@@ -3,7 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\ConcernItem;
+use App\Models\Building;
 use App\Models\ConcernType;
+use App\Models\ConcernTypeRoom;
+use App\Models\Floor;
+use App\Models\Room;
 use App\Models\Report;
 use App\Support\Campus;
 use Illuminate\Http\Request;
@@ -30,7 +34,35 @@ class ConcernAdminController extends Controller
             $reportsByType[$r->type] = ($reportsByType[$r->type] ?? 0) + 1;
             $reportsByItem[$r->type . '|' . $r->item] = ($reportsByItem[$r->type . '|' . $r->item] ?? 0) + 1;
         }
+        // the whole campus as a tree, and the rooms already chosen for each type (for the "Rooms" popup)
+        $tree = [];
+        $floorsBy = [];
+        foreach (Floor::orderBy('sort')->orderBy('id')->get() as $f) {
+            $floorsBy[$f->building_id][] = $f;
+        }
+        $roomsBy = [];
+        foreach (Room::orderBy('sort')->orderBy('id')->get() as $r) {
+            $roomsBy[$r->floor_id][] = ['id' => (int)$r->id, 'name' => $r->name, 'on' => (bool)$r->active];
+        }
+        foreach (Building::orderBy('sort')->orderBy('id')->get() as $b) {
+            $fl = [];
+            foreach ($floorsBy[$b->id] ?? [] as $f) {
+                $fl[] = ['name' => $f->name, 'rooms' => $roomsBy[$f->id] ?? []];
+            }
+            $tree[] = ['name' => $b->name, 'floors' => $fl];
+        }
+        $chosen = [];
+        foreach (ConcernTypeRoom::all() as $row) {
+            $chosen[$row->type_id][] = (int)$row->room_id;
+        }
+        $scopes = [];
+        foreach ($types as $t) {
+            $scopes[$t->id] = ['name' => $t->name, 'scope' => $t->scope === 'selected' ? 'selected' : 'all', 'rooms' => $chosen[$t->id] ?? []];
+        }
+
         return view('admin.concerns', [
+            'tree'          => $tree,
+            'scopes'        => $scopes,
             'types'         => $types,
             'items'         => $items,
             'reportsByType' => $reportsByType,
@@ -148,6 +180,44 @@ class ConcernAdminController extends Controller
         return redirect($back)->with('flash', ['type' => 'success', 'msg' => $msg]);
     }
 
+    /** Choose the rooms a concern type is offered in (or all rooms) */
+    public function rooms(Request $request)
+    {
+        $type = ConcernType::find((int)$request->input('type_id', 0));
+        $back = route('admin.concerns');
+        if (!$type) {
+            return redirect($back)->with('flash', ['type' => 'warning', 'msg' => 'That concern type was not found.']);
+        }
+        if ($type->name === 'Other') {
+            return redirect($back)->with('flash', ['type' => 'warning', 'msg' => '"Other" is offered in every room.']);
+        }
+        $scope = $request->input('scope') === 'selected' ? 'selected' : 'all';
+        $ids = [];
+        if ($scope === 'selected') {
+            $valid = [];
+            foreach (Room::all() as $r) {
+                $valid[(int)$r->id] = true;
+            }
+            foreach ((array)$request->input('rooms', []) as $id) {
+                if (isset($valid[(int)$id])) {
+                    $ids[(int)$id] = true;
+                }
+            }
+        }
+        DB::transaction(function () use ($type, $scope, $ids) {
+            ConcernTypeRoom::where('type_id', $type->id)->delete();
+            foreach (array_keys($ids) as $rid) {
+                ConcernTypeRoom::create(['type_id' => $type->id, 'room_id' => $rid]);
+            }
+            $type->scope = $scope;
+            $type->save();
+        });
+        Campus::forget();
+        $msg = $scope === 'all' ? '"' . $type->name . '" is offered in all rooms that fit.'
+            : '"' . $type->name . '" is now only offered in the ' . count($ids) . ' room' . (count($ids) === 1 ? '' : 's') . ' you chose.';
+        return redirect($back)->with('flash', ['type' => 'success', 'msg' => $msg]);
+    }
+
     /** Switch off (hidden from Report an Issue) or on again */
     public function toggle(Request $request, string $kind, int $id)
     {
@@ -182,6 +252,7 @@ class ConcernAdminController extends Controller
             }
             DB::transaction(function () use ($m) {
                 ConcernItem::where('type_id', $m->id)->delete();
+                ConcernTypeRoom::where('type_id', $m->id)->delete();
                 $m->delete();
             });
         } else {
