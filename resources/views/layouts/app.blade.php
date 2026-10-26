@@ -37,7 +37,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-  <link href="{{ asset('css/fixtrack.css') }}" rel="stylesheet">
+  <link href="{{ asset('css/fixtrack.css') }}?v={{ @filemtime(public_path('css/fixtrack.css')) }}" rel="stylesheet">
   @stack('head')
 </head>
 
@@ -165,12 +165,14 @@
       notifGo: @json(url('/notifications/go') . '/'),
       notifReadAll: @json(route('notifications.readall')),
       uploads: @json(asset('uploads') . '/')
-    }
+    },
+    uploadMaxMb: {{ \App\Support\Fx::uploadMaxMb() }},
+    pollMs: {{ max(5, (int) config('fixtrack.notif_poll_seconds', 15)) * 1000 }}
   };
 </script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
-<script src="{{ asset('js/fx-core.js') }}"></script>
+<script src="{{ asset('js/fx-core.js') }}?v={{ @filemtime(public_path('js/fx-core.js')) }}"></script>
 @stack('scripts')
 </body>
 </html>
