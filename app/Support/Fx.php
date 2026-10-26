@@ -28,7 +28,17 @@ class Fx
     /** Most unresolved jobs a maintenance staff member can hold at the same time */
     public const MAX_ACTIVE_JOBS = 2;
 
-    public const UPLOAD_MAX = 50 * 1024 * 1024;
+    /** Biggest photo / video in MB (set UPLOAD_MAX_MB in .env; free hosts allow less than 50) */
+    public static function uploadMaxMb(): int
+    {
+        return max(1, (int) config('fixtrack.upload_max_mb', 50));
+    }
+
+    public static function uploadMax(): int
+    {
+        return self::uploadMaxMb() * 1024 * 1024;
+    }
+
     public const AVATAR_MAX = 5 * 1024 * 1024;
 
     public const ALLOWED_MIME = [

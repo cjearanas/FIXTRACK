@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Support\Fx;
 use Illuminate\Http\UploadedFile;
 
-/** Saves report photos/videos (50MB) and profile pictures (5MB) into public/uploads. */
+/** Saves report photos/videos (50MB by default) and profile pictures (5MB) into public/uploads. */
 class Uploads
 {
     public static function dir(): string
@@ -14,7 +14,7 @@ class Uploads
     }
 
     /**
-     * Validate then save uploaded files (images/videos only, max 50MB each).
+     * Validate then save uploaded files (images/videos only, max 50MB each by default).
      * Returns the saved file info, or [] and fills $errors if anything is invalid.
      *
      * @param array<int, mixed>|null $files
@@ -41,8 +41,8 @@ class Uploads
                 $errors[] = '"' . $orig . '" failed to upload.';
                 continue;
             }
-            if ((int)$f->getSize() > Fx::UPLOAD_MAX) {
-                $errors[] = '"' . $orig . '" is larger than 50MB.';
+            if ((int)$f->getSize() > Fx::uploadMax()) {
+                $errors[] = '"' . $orig . '" is larger than ' . Fx::uploadMaxMb() . 'MB.';
                 continue;
             }
             $mime = $finfo->file($f->getRealPath());   // checks the real content, not the file name
