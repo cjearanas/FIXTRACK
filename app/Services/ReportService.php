@@ -175,6 +175,9 @@ class ReportService
         $uid = (int)$user->id;
         $today = now()->toDateString();
 
+        // each photo/video remembers the description written with it, so the popup can show the matching text
+        $files = array_map(fn($f) => is_array($f) ? $f + ['text' => $description, 'by' => $user->fullName()] : $f, $files);
+
         DB::transaction(function () use (&$result, $uid, $type, $item, $building, $floor, $room, $description, $files, $today) {
             $existing = Report::where('status', '!=', 'Resolved')
                 ->where('building', $building)->where('floor', $floor)->where('room', $room)
@@ -552,6 +555,16 @@ class ReportService
         }
 
         $texts = array_merge([(string)$r->description], array_column($r->notes ?? [], 'text'));
+        $texts = array_values(array_filter($texts, fn($t) => $t !== ''));
+
+        // Older reports have photos without their description: if there is one photo per description, pair them in order
+        $files = $r->files ?? [];
+        $untagged = !empty($files) && count(array_filter($files, fn($f) => is_array($f) && !empty($f['text']))) === 0;
+        if ($untagged && count($files) === count($texts)) {
+            foreach ($files as $i => $f) {
+                if (is_array($f)) { $files[$i]['text'] = $texts[$i]; }
+            }
+        }
         $canAssignHere = $staff && $open && !$assignedId && !$reqId && Campus::staffCanHandle($me, $type);
 
         $detail = [
@@ -563,8 +576,8 @@ class ReportService
             'status'         => (string)$r->status,
             'badge'          => $badge,
             'count'          => (int)($r->count ?: 1),
-            'descriptions'   => array_values(array_filter($texts, fn($t) => $t !== '')),
-            'files'          => $r->files ?? [],
+            'descriptions'   => $texts,
+            'files'          => $files,
             'reporters'      => $reporters,
             'viewer'         => $admin ? 'admin' : ($staff ? 'staff' : 'user'),
             'assigned'       => $mine ? 'You' : ($assignee ? $assignee->fullName() : ''),

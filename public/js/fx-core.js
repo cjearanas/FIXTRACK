@@ -42,7 +42,7 @@ var FX = window.FX || { csrf: '', urls: {} };
   document.getElementById('notifBtn').addEventListener('show.bs.dropdown', load);
 
   load();
-  setInterval(function () { if (!document.hidden) load(); }, 15000);
+  setInterval(function () { if (!document.hidden) load(); }, FX.pollMs || 15000);
 })();
 
 // Shared "Are you sure?" popup. Returns a Promise that resolves true (confirmed) or false.
@@ -157,6 +157,59 @@ document.addEventListener('submit', function (e) {
     box.appendChild(el);
   }
 
+  // Show the description that belongs to the selected photo (its own report), not all of them together.
+  // Descriptions that no photo carries (a report filed without a photo) are listed separately underneath.
+  function showDesc(file) {
+    var d = currentD, box = $('rm-desc'), label = $('rm-desc-label');
+    if (!d) return;
+    var files = d.files || [];
+    var tagged = files.some(function (f) { return f && f.text; });
+    var own = (file && file.text) ? file.text : '';
+    var texts = own ? [own] : (d.descriptions || []);
+
+    // descriptions not carried by any photo (match each photo text once)
+    var rest = (d.descriptions || []).slice();
+    if (tagged) {
+      files.forEach(function (f) {
+        var k = f && f.text ? rest.indexOf(f.text) : -1;
+        if (k > -1) rest.splice(k, 1);
+      });
+    } else {
+      rest = [];
+    }
+
+    box.innerHTML = '';
+    texts.forEach(function (t) {
+      var p = document.createElement('div');
+      p.textContent = t;
+      box.appendChild(p);
+    });
+    if (own && rest.length) {
+      var h = document.createElement('div');
+      h.className = 'small text-body-secondary mt-2';
+      h.textContent = 'Other reports without a photo:';
+      box.appendChild(h);
+      rest.forEach(function (t) {
+        var p = document.createElement('div');
+        p.className = 'small';
+        p.textContent = t;
+        box.appendChild(p);
+      });
+    }
+    if (label) {
+      var i = files.indexOf(file);
+      label.textContent = (own && files.length > 1 && i > -1) ? 'Description (photo ' + (i + 1) + ' of ' + files.length + ')' : 'Description';
+    }
+    $('rm-desc-wrap').hidden = texts.length === 0;
+
+    var by = $('rm-by');                                   // admin only: show who filed the selected photo
+    if (by) {
+      var names = (file && file.by) ? [file.by] : (d.reporters || []);
+      by.textContent = names.join(', ');
+      $('rm-by-wrap').hidden = names.length === 0;
+    }
+  }
+
   function fillThumbs(files) {
     var wrap = $('rm-thumbs');
     wrap.innerHTML = '';
@@ -178,6 +231,7 @@ document.addEventListener('submit', function (e) {
         wrap.querySelectorAll('button').forEach(function (x) { x.classList.remove('active'); });
         b.classList.add('active');
         showMedia(f);
+        showDesc(f);
       });
       wrap.appendChild(b);
     });
@@ -271,6 +325,7 @@ document.addEventListener('submit', function (e) {
     currentFiles = d.files || [];
     showMedia(d.files[0]);
     fillThumbs(d.files);
+    showDesc(d.files[0]);
   });
 
   // Stop any playing video when the popup closes
@@ -298,7 +353,7 @@ document.addEventListener('submit', function (e) {
       '<textarea id="sw-remarks" class="form-control mb-2" rows="3" maxlength="1000" placeholder="Remarks: what was done to fix the problem?"></textarea>' +
       '<div class="text-start small fw-semibold mb-1">Photo or video of the finished work</div>' +
       '<input type="file" id="sw-proof" class="form-control" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime">' +
-      '<div class="text-start form-text">Images or videos only, up to 50MB each.</div>';
+      '<div class="text-start form-text">Images or videos only, up to ' + (FX.uploadMaxMb || 50) + 'MB each.</div>';
     window.fxConfirm({
       title: 'Mark ' + code + ' as resolved?',
       html: html,
@@ -310,7 +365,7 @@ document.addEventListener('submit', function (e) {
         else if (!fs.length) msg = 'Please add a photo or video of the finished work.';
         for (var i = 0; i < fs.length && !msg; i++) {
           if (!/^(image|video)\//.test(fs[i].type)) msg = '"' + fs[i].name + '" is not an image or video.';
-          else if (fs[i].size > 50 * 1024 * 1024) msg = '"' + fs[i].name + '" is larger than 50MB.';
+          else if (fs[i].size > (FX.uploadMaxMb || 50) * 1024 * 1024) msg = '"' + fs[i].name + '" is larger than ' + (FX.uploadMaxMb || 50) + 'MB.';
         }
         if (msg) { Swal.showValidationMessage(msg); return false; }
         $('rm-remarks').value = rem;
