@@ -1,0 +1,7 @@
+# goes to htdocs/uploads/.htaccess: uploaded files can be viewed, but never run as programs
+<FilesMatch "\.(php|phtml|phar|php[0-9])$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</FilesMatch>
+Options -Indexes

@@ -1,0 +1,28 @@
+# FixTrack on InfinityFree: goes to htdocs/.htaccess (the build script renames this file)
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # nobody may open the application folder from the web (it holds .env and the code)
+    RewriteRule ^laravel(/|$) - [F,L]
+
+    # pass the Authorization header on
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # no trailing slash
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} (.+)/$
+    RewriteRule ^ %1 [L,R=301]
+
+    # everything that is not a real file goes to Laravel
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# never show hidden files such as .env
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
