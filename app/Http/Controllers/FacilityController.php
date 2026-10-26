@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Building;
+use App\Models\ConcernItemRoom;
 use App\Models\ConcernTypeRoom;
 use App\Models\Floor;
 use App\Models\Report;
@@ -266,6 +267,7 @@ class FacilityController extends Controller
                 $this->dropRooms((int)$m->id);
             } else {
                 ConcernTypeRoom::where('room_id', $m->id)->delete();
+                ConcernItemRoom::where('room_id', $m->id)->delete();
             }
             $m->delete();
         });
@@ -281,6 +283,7 @@ class FacilityController extends Controller
     {
         foreach (Room::where('floor_id', $floorId)->get() as $r) {
             ConcernTypeRoom::where('room_id', $r->id)->delete();
+            ConcernItemRoom::where('room_id', $r->id)->delete();
         }
         Room::where('floor_id', $floorId)->delete();
     }

@@ -5,7 +5,7 @@
   const items  = D.items;
   const roomTypes = D.roomTypes;
   const itemOverrides = D.itemOverrides;
-  const itemsFor = (r, t) => (itemOverrides[r] && itemOverrides[r][t]) || items[t] || [];
+  const itemsFor = (k, t) => (itemOverrides[k] && itemOverrides[k][t]) || items[t] || [];   // k = building|floor|room
   const old    = D.old;
 
   const $ = id => document.getElementById(id);
@@ -38,7 +38,7 @@
     if (!need) itemOther.value = '';
   }
   function fillItems(sel) {
-    fill(item, itemsFor(room.value, type.value), 'Select an item', sel || '');
+    fill(item, itemsFor(building.value + '|' + floor.value + '|' + room.value, type.value), 'Select an item', sel || '');
     syncOther();
   }
 

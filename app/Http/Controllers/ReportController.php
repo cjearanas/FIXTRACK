@@ -154,8 +154,12 @@ class ReportController extends Controller
             foreach ($floors as $fName => $rooms) {
                 foreach ($rooms as $rm) {
                     $roomTypes[$bName . '|' . $fName . '|' . $rm] = Campus::roomConcerns($rm, $bName, $fName);   // keyed by place: room names repeat
-                    if (Campus::itemOverrides($rm)) {
-                        $itemOverrides[$rm] = Campus::itemOverrides($rm);
+                    // items that differ from the usual list of the type (by room kind, or items limited to chosen rooms)
+                    foreach ($roomTypes[$bName . '|' . $fName . '|' . $rm] as $t) {
+                        $list = Campus::roomItems($rm, $t, $bName, $fName);
+                        if ($list !== ($items[$t] ?? [])) {
+                            $itemOverrides[$bName . '|' . $fName . '|' . $rm][$t] = $list;
+                        }
                     }
                 }
             }
@@ -210,7 +214,7 @@ class ReportController extends Controller
         }
         if (!isset($items[$old['type']]) || !in_array($old['type'], Campus::roomConcerns($old['room'], $old['building'], $old['floor']), true)) {
             $errors[] = 'Please select a concern type that fits the room.';
-        } elseif (!in_array($old['item'], Campus::roomItems($old['room'], $old['type']), true)) {
+        } elseif (!in_array($old['item'], Campus::roomItems($old['room'], $old['type'], $old['building'], $old['floor']), true)) {
             $errors[] = 'Please select an item.';
         } elseif ($old['item'] === 'Other' && $old['item_other'] === '') {
             $errors[] = 'Please type the specific item you are reporting.';

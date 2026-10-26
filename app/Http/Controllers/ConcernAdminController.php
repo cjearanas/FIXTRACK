@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ConcernItem;
 use App\Models\Building;
+use App\Models\ConcernItemRoom;
 use App\Models\ConcernType;
 use App\Models\ConcernTypeRoom;
 use App\Models\Floor;
@@ -55,6 +56,16 @@ class ConcernAdminController extends Controller
         foreach (ConcernTypeRoom::all() as $row) {
             $chosen[$row->type_id][] = (int)$row->room_id;
         }
+        $itemChosen = [];
+        foreach (ConcernItemRoom::all() as $row) {
+            $itemChosen[$row->item_id][] = (int)$row->room_id;
+        }
+        $itemScopes = [];
+        foreach ($items as $list) {
+            foreach ($list as $i) {
+                $itemScopes[$i->id] = ['scope' => $i->scope === 'selected' ? 'selected' : 'all', 'rooms' => $itemChosen[$i->id] ?? []];
+            }
+        }
         $scopes = [];
         foreach ($types as $t) {
             $scopes[$t->id] = ['name' => $t->name, 'scope' => $t->scope === 'selected' ? 'selected' : 'all', 'rooms' => $chosen[$t->id] ?? []];
@@ -63,6 +74,7 @@ class ConcernAdminController extends Controller
         return view('admin.concerns', [
             'tree'          => $tree,
             'scopes'        => $scopes,
+            'itemScopes'    => $itemScopes,
             'types'         => $types,
             'items'         => $items,
             'reportsByType' => $reportsByType,
@@ -161,23 +173,57 @@ class ConcernAdminController extends Controller
             if ($errors) {
                 return redirect($back)->with('facility_errors', $errors);
             }
+            // rooms: all rooms where the type is offered, or only the rooms ticked ("Other" always stays everywhere)
+            $scope = $request->input('scope') === 'selected' ? 'selected' : 'all';
+            if (($existing && $existing->name === self::PROTECTED_ITEM) || (!$existing && in_array(self::PROTECTED_ITEM, $names, true))) {
+                $scope = 'all';
+            }
+            $roomIds = $scope === 'selected' ? $this->validRoomIds((array)$request->input('rooms', [])) : [];
             if ($existing) {
                 if ($names[0] !== $existing->name) {
                     Report::where('type', $type->name)->where('item', $existing->name)->update(['item' => $names[0]]);
                 }
                 $existing->name = $names[0];
+                $existing->scope = $scope;
                 $existing->save();
+                $this->setItemRooms((int)$existing->id, $roomIds);
                 $msg = 'Item updated.';
             } else {
                 $sort = ConcernItem::where('type_id', $type->id)->count() ? max(array_map(fn($x) => (int)$x->sort, ConcernItem::where('type_id', $type->id)->get()->all())) : 0;
                 foreach ($names as $n) {
-                    ConcernItem::create(['type_id' => $type->id, 'name' => $n, 'base' => null, 'active' => true, 'sort' => ++$sort]);
+                    $row = ConcernItem::create(['type_id' => $type->id, 'name' => $n, 'base' => null, 'active' => true, 'sort' => ++$sort,
+                                                'scope' => $n === self::PROTECTED_ITEM ? 'all' : $scope]);
+                    $this->setItemRooms((int)$row->id, $n === self::PROTECTED_ITEM ? [] : $roomIds);
                 }
                 $msg = count($names) > 1 ? count($names) . ' items added.' : 'Item added.';
             }
         }
         Campus::forget();
         return redirect($back)->with('flash', ['type' => 'success', 'msg' => $msg]);
+    }
+
+    /** Only ids of rooms that exist */
+    private function validRoomIds(array $ids): array
+    {
+        $valid = [];
+        foreach (Room::all() as $r) {
+            $valid[(int)$r->id] = true;
+        }
+        $out = [];
+        foreach ($ids as $id) {
+            if (isset($valid[(int)$id])) {
+                $out[(int)$id] = true;
+            }
+        }
+        return array_keys($out);
+    }
+
+    private function setItemRooms(int $itemId, array $roomIds): void
+    {
+        ConcernItemRoom::where('item_id', $itemId)->delete();
+        foreach ($roomIds as $rid) {
+            ConcernItemRoom::create(['item_id' => $itemId, 'room_id' => $rid]);
+        }
     }
 
     /** Choose the rooms a concern type is offered in (or all rooms) */
@@ -251,6 +297,9 @@ class ConcernAdminController extends Controller
                 return redirect($back)->with('flash', ['type' => 'warning', 'msg' => 'This concern type has reports, so it cannot be removed. Switch it off instead.']);
             }
             DB::transaction(function () use ($m) {
+                foreach (ConcernItem::where('type_id', $m->id)->get() as $it) {
+                    ConcernItemRoom::where('item_id', $it->id)->delete();
+                }
                 ConcernItem::where('type_id', $m->id)->delete();
                 ConcernTypeRoom::where('type_id', $m->id)->delete();
                 $m->delete();
@@ -263,6 +312,7 @@ class ConcernAdminController extends Controller
             if ($type && Report::where('type', $type->name)->where('item', $m->name)->count() > 0) {
                 return redirect($back)->with('flash', ['type' => 'warning', 'msg' => 'This item has reports, so it cannot be removed. Switch it off instead.']);
             }
+            ConcernItemRoom::where('item_id', $m->id)->delete();
             $m->delete();
         }
         Campus::forget();

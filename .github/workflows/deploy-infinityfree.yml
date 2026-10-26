@@ -1,0 +1,116 @@
+# FixTrack: every push to the "main" branch is built here on GitHub and uploaded to InfinityFree by FTP.
+# Setup (once): GitHub repo > Settings > Secrets and variables > Actions > New repository secret:
+#   FTP_SERVER   (for example ftpupload.net)
+#   FTP_USERNAME (for example if0_12345678)
+#   FTP_PASSWORD (the FTP password shown in your InfinityFree account)
+name: Deploy to InfinityFree
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      include_vendor:
+        description: 'Also upload the vendor folder (only needed after composer.lock changed; slow)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-infinityfree
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+
+      - name: Install the production packages
+        run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress
+
+      - name: Does the vendor folder need uploading?
+        id: vendor
+        run: |
+          include=false
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.include_vendor }}" = "true" ]; then
+            include=true
+          fi
+          if [ "${{ github.event_name }}" = "push" ]; then
+            before="${{ github.event.before }}"
+            if ! echo "$before" | grep -qE '^0+$' && git cat-file -e "$before" 2>/dev/null; then
+              if git diff --name-only "$before" "$GITHUB_SHA" -- composer.lock | grep -q .; then
+                include=true
+              fi
+            fi
+          fi
+          echo "include=$include" >> "$GITHUB_OUTPUT"
+          echo "Upload vendor: $include"
+
+      - name: Lay out the htdocs folder
+        run: |
+          rm -rf _site
+          mkdir -p _site/htdocs/laravel
+          # the public folder becomes htdocs itself
+          rsync -a --exclude index.php --exclude .htaccess --exclude web.config --exclude uploads --exclude hot public/ _site/htdocs/
+          cp deploy/infinityfree/index.php _site/htdocs/index.php
+          cp deploy/infinityfree/htdocs-htaccess.txt _site/htdocs/.htaccess
+          # the application goes into htdocs/laravel
+          rsync -a \
+            --exclude public --exclude .git --exclude .github --exclude node_modules --exclude tests \
+            --exclude deploy --exclude docker --exclude Dockerfile --exclude .dockerignore --exclude start.sh \
+            --exclude .env --exclude 'database/*.sqlite' --exclude 'storage/logs' --exclude 'storage/framework/sessions' \
+            --exclude 'storage/framework/views' --exclude 'storage/framework/cache' \
+            ./ _site/htdocs/laravel/
+          cp deploy/infinityfree/laravel-htaccess.txt _site/htdocs/laravel/.htaccess
+          echo "Files: $(find _site -type f | wc -l)"
+
+      - name: Upload to InfinityFree (without vendor)
+        if: steps.vendor.outputs.include != 'true'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftp
+          port: 21
+          local-dir: ./_site/htdocs/
+          server-dir: /htdocs/
+          log-level: standard
+          timeout: 600000
+          exclude: |
+            **/.git*
+            **/.git*/**
+            laravel/vendor/**
+            laravel/storage/**
+            laravel/.env
+            uploads/**
+
+      - name: Upload to InfinityFree (with vendor)
+        if: steps.vendor.outputs.include == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftp
+          port: 21
+          local-dir: ./_site/htdocs/
+          server-dir: /htdocs/
+          log-level: standard
+          timeout: 600000
+          exclude: |
+            **/.git*
+            **/.git*/**
+            laravel/storage/**
+            laravel/.env
+            uploads/**

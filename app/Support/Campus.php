@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Building;
 use App\Models\ConcernItem;
+use App\Models\ConcernItemRoom;
 use App\Models\ConcernType;
 use App\Models\ConcernTypeRoom;
 use App\Models\Floor;
@@ -279,9 +280,20 @@ class Campus
                                                'scope' => $t->scope === 'selected' ? 'selected' : 'all', 'places' => []];
                     $names[$t->id] = $t->name;
                 }
-                // types limited to chosen rooms: remember them as "building|floor|room" keys
-                if (array_filter($cat['types'], fn($t) => $t['scope'] === 'selected')) {
-                    $place = [];
+                $items = ConcernItem::orderBy('sort')->orderBy('id')->get();
+                $itemNames = [];
+                foreach ($items as $it) {
+                    $itemNames[$it->id] = $it;
+                }
+                // things limited to chosen rooms: remember those rooms as "building|floor|room" keys
+                $needPlaces = array_filter($cat['types'], fn($t) => $t['scope'] === 'selected');
+                foreach ($items as $it) {
+                    if ($it->scope === 'selected') {
+                        $needPlaces = [1];
+                    }
+                }
+                $place = [];
+                if ($needPlaces) {
                     $bn = [];
                     foreach (Building::all() as $b) {
                         $bn[$b->id] = $b->name;
@@ -299,9 +311,21 @@ class Campus
                         }
                     }
                 }
-                foreach (ConcernItem::orderBy('sort')->orderBy('id')->get() as $it) {
+                $itemPlaces = [];
+                if ($needPlaces) {
+                    try {
+                        foreach (ConcernItemRoom::all() as $row) {
+                            if (isset($place[$row->room_id])) {
+                                $itemPlaces[$row->item_id][$place[$row->room_id]] = true;
+                            }
+                        }
+                    } catch (\Throwable $e) {      // table not created yet
+                    }
+                }
+                foreach ($items as $it) {
                     if (isset($names[$it->type_id]) && $it->active) {
-                        $cat['items'][$names[$it->type_id]][] = ['name' => $it->name, 'base' => $it->base];
+                        $cat['items'][$names[$it->type_id]][] = ['name' => $it->name, 'base' => $it->base,
+                                                                 'scope' => $it->scope === 'selected' ? 'selected' : 'all', 'places' => $itemPlaces[$it->id] ?? []];
                     }
                 }
             }
@@ -314,7 +338,7 @@ class Campus
             foreach (self::seedTypes() as $name => [$dept, $items]) {
                 $cat['types'][$name] = ['department' => $dept, 'active' => true, 'id' => 0, 'scope' => 'all', 'places' => []];
                 foreach ($items as $i) {
-                    $cat['items'][$name][] = ['name' => $i, 'base' => $i];
+                    $cat['items'][$name][] = ['name' => $i, 'base' => $i, 'scope' => 'all', 'places' => []];
                 }
             }
         }
@@ -325,9 +349,10 @@ class Campus
      * The items to offer for a type: the listed standard items (by their original name, so renaming one
      * is fine) that are still switched on, plus any items you added yourself.
      */
-    private static function resolve(string $type, array $baseKeys): array
+    private static function resolve(string $type, array $baseKeys, ?string $key = null): array
     {
-        $have = self::catalog()['items'][$type] ?? [];
+        $have = array_values(array_filter(self::catalog()['items'][$type] ?? [],
+            fn($it) => $it['scope'] !== 'selected' || ($key !== null && isset($it['places'][$key]))));   // items limited to chosen rooms
         $out = [];
         foreach ($baseKeys as $k) {
             foreach ($have as $it) {
@@ -344,6 +369,11 @@ class Campus
         return array_values(array_unique($out));
     }
 
+    private static function placeKey(string $room, string $building, string $floor): ?string
+    {
+        return $building === '' ? null : $building . '|' . $floor . '|' . $room;
+    }
+
     private static function typeIsOn(string $type): bool
     {
         return !empty(self::catalog()['types'][$type]['active']);
@@ -355,7 +385,7 @@ class Campus
         $out = [];
         foreach (self::catalog()['types'] as $name => $t) {
             if ($t['active']) {
-                $out[$name] = self::resolve($name, self::EVERYWHERE[$name] ?? []);
+                $out[$name] = self::resolve($name, self::EVERYWHERE[$name] ?? [], null);
             }
         }
         return $out;
@@ -378,12 +408,13 @@ class Campus
      * a computer, TV, air conditioner, whiteboard, table, chair and fire hose cabinet).
      * Returns [concern type => items], or [] when the room uses the usual lists.
      */
-    public static function itemOverrides(string $room): array
+    public static function itemOverrides(string $room, string $building = '', string $floor = ''): array
     {
         $raw = self::rawOverrides($room);
+        $key = self::placeKey($room, $building, $floor);
         $out = [];
         foreach ($raw as $type => $keys) {
-            $out[$type] = self::resolve($type, $keys);
+            $out[$type] = self::resolve($type, $keys, $key);
         }
         return $out;
     }
@@ -432,9 +463,13 @@ class Campus
     }
 
     /** The items to choose from for a concern type in a given room */
-    public static function roomItems(string $room, string $type): array
+    public static function roomItems(string $room, string $type, string $building = '', string $floor = ''): array
     {
-        return self::itemOverrides($room)[$type] ?? (self::concernItems()[$type] ?? []);
+        $over = self::itemOverrides($room, $building, $floor);
+        if (isset($over[$type])) {
+            return $over[$type];
+        }
+        return self::typeIsOn($type) ? self::resolve($type, self::EVERYWHERE[$type] ?? [], self::placeKey($room, $building, $floor)) : [];
     }
 
     /** Is this concern type allowed at this place? (types limited to chosen rooms on the Facilities page) */
@@ -492,7 +527,7 @@ class Campus
         $types[] = 'Other';
 
         // only types that are switched on, allowed here and with something to pick
-        return array_values(array_filter($types, fn($t) => self::typeIsOn($t) && self::typeAllowedAt($t, $building, $floor, $room) && self::roomItems($room, $t)));
+        return array_values(array_filter($types, fn($t) => self::typeIsOn($t) && self::typeAllowedAt($t, $building, $floor, $room) && self::roomItems($room, $t, $building, $floor)));
     }
 
     /** Can this maintenance staff account work on a concern of this type? (department must match) */

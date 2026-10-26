@@ -1,6 +1,6 @@
 {{-- Add / edit a concern type or an item. Filled in by public/js/concerns.js --}}
 <div class="modal fade" id="concernModal" tabindex="-1" aria-labelledby="concernModalTitle" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
     <form method="post" action="{{ route('admin.concerns.save') }}" class="modal-content" autocomplete="off">
       <div class="modal-header bg-dark text-white">
         <h5 class="modal-title" id="concernModalTitle">Add</h5>
@@ -29,8 +29,9 @@
           <div class="form-text" id="cn-dept-help">Reports of this type go to this department's administrator and staff.</div>
         </div>
 
-        <div class="alert alert-info small mb-0" id="cn-item-hint" hidden>
-          An item you add shows up in every room that offers this concern type.
+        <div id="cn-item-rooms" hidden>
+          <label class="form-label small fw-semibold">Rooms for this item</label>
+          @include('partials.room-picker', ['p' => 'ip', 'allLabel' => 'All rooms that offer this concern type'])
         </div>
       </div>
       <div class="modal-footer">

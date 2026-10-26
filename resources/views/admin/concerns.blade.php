@@ -42,18 +42,11 @@
           <span class="badge text-bg-{{ $t->department === 'ICTC' ? 'primary' : 'secondary' }} ms-1">{{ $t->department }}</span>
           <span class="badge text-bg-light border ms-1">{{ count($rows) }} items</span>
           @if ($isBuiltin)<span class="badge text-bg-light border ms-1">Standard</span>@endif
-          @if ($t->name !== 'Other')
-            <span class="badge text-bg-{{ $sc['scope'] === 'selected' ? 'info' : 'light border' }} ms-1">{{ $sc['scope'] === 'selected' ? count($sc['rooms']) . ' chosen rooms' : 'All rooms' }}</span>
-          @endif
           @if (!$t->active)<span class="badge text-bg-warning ms-1">Switched off</span>@endif
         </span>
         <div class="d-flex flex-wrap gap-1">
           <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#concernModal"
                   data-kind="item" data-id="0" data-parent="{{ $t->id }}"><i class="bi bi-plus-lg"></i> Add items</button>
-          @if ($t->name !== 'Other')
-            <button type="button" class="btn btn-outline-dark btn-sm" data-bs-toggle="modal" data-bs-target="#roomsModal"
-                    data-type="{{ $t->id }}"><i class="bi bi-door-open"></i> Rooms</button>
-          @endif
           @if (!$isBuiltin)
             <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#concernModal"
                     data-kind="type" data-id="{{ $t->id }}" data-name="{{ $t->name }}" data-department="{{ $t->department }}"
@@ -94,7 +87,7 @@
                 <td class="text-end text-nowrap pe-3">
                   @if (!$prot)
                     <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#concernModal"
-                            data-kind="item" data-id="{{ $i->id }}" data-name="{{ $i->name }}"><i class="bi bi-pencil-square"></i> Edit</button>
+                            data-kind="item" data-id="{{ $i->id }}" data-name="{{ $i->name }}" data-builtin="{{ $i->base !== null ? 1 : 0 }}"><i class="bi bi-pencil-square"></i> Edit</button>
                     <form method="post" action="{{ route('admin.concerns.toggle', ['kind' => 'item', 'id' => $i->id]) }}" class="d-inline"
                           data-confirm="{{ $i->active ? 'People will no longer be able to choose this item. Old reports are kept.' : 'People will be able to choose this item again.' }}"
                           data-confirm-yes="{{ $i->active ? 'Yes, switch it off' : 'Yes, switch it on' }}">
@@ -126,12 +119,12 @@
 
 @section('modals')
   @include('partials.concern-modal')
-  @include('partials.concern-rooms-modal')
 @endsection
 
 @push('scripts')
   <script>
-    window.FX_SCOPE = { tree: {!! json_encode($tree, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}, types: {!! json_encode($scopes, JSON_HEX_TAG | JSON_HEX_AMP | JSON_FORCE_OBJECT) !!} };
+    window.FX_SCOPE = { tree: {!! json_encode($tree, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}, types: {!! json_encode($scopes, JSON_HEX_TAG | JSON_HEX_AMP | JSON_FORCE_OBJECT) !!},
+      items: {!! json_encode($itemScopes, JSON_HEX_TAG | JSON_HEX_AMP | JSON_FORCE_OBJECT) !!} };
   </script>
   <script src="{{ asset('js/concerns.js') }}"></script>
 @endpush
