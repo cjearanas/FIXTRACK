@@ -154,7 +154,7 @@
       @endforeach
 
       @if ($reports->isEmpty())
-        <div class="list-group-item text-body-secondary">No reports yet.</div>
+        <div class="list-group-item text-body-secondary">No open reports.</div>
       @endif
     </div>
   </div>
