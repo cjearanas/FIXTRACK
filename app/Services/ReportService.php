@@ -70,9 +70,11 @@ class ReportService
         if ($status !== null) {
             $reports = $reports->filter(fn(Report $r) => $r->status === $status);
         }
-        // Priority order: unresolved first, then most-reported, then most recent
-        return $reports->sort(function (Report $a, Report $b) {
-            return (($a->status === 'Resolved') <=> ($b->status === 'Resolved'))
+        // Order: Under Review on top, In Progress in the middle, Resolved at the bottom;
+        // inside each group the most-reported first, then the most recent
+        $rank = fn(Report $r) => $r->status === 'Under Review' ? 0 : ($r->status === 'Resolved' ? 2 : 1);
+        return $reports->sort(function (Report $a, Report $b) use ($rank) {
+            return ($rank($a) <=> $rank($b))
                 ?: (((int)$b->count ?: 1) <=> ((int)$a->count ?: 1))
                 ?: (($b->last_reported_on?->getTimestamp() ?? 0) <=> ($a->last_reported_on?->getTimestamp() ?? 0))
                 ?: ($b->id <=> $a->id);
