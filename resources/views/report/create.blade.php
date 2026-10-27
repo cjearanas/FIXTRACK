@@ -90,8 +90,9 @@
           </div>
 
           <div class="mb-4">
-            <label for="description" class="field-label d-block mb-2">Describe Your Concern</label>
-            <textarea id="description" name="description" rows="4" maxlength="1000"
+            <label for="description" class="field-label d-block mb-2">Describe Your Concern <span class="text-danger" title="Required">*</span></label>
+            <textarea id="description" name="description" rows="4" maxlength="1000" aria-required="true"
+                      placeholder="Tell the maintenance team what is wrong (required)"
                       class="form-control">{{ $old['description'] }}</textarea>
           </div>
 
@@ -101,7 +102,7 @@
               <i class="bi bi-file-earmark-arrow-up fs-1 text-secondary"></i>
               <div class="flex-grow-1">
                 <div class="dz-text">Drag files to upload or</div>
-                <div class="dz-hint">Max. file size: 50MB &middot; Images or videos only &middot; At least 1 required</div>
+                <div class="dz-hint">Max. file size: {{ \App\Support\Fx::uploadMaxMb() }}MB &middot; Images or videos only &middot; At least 1 required</div>
               </div>
               <button type="button" id="browseBtn" class="btn btn-browse px-4">Browse Files</button>
               <input type="file" id="files" name="files[]" accept="image/*,video/*" multiple hidden>

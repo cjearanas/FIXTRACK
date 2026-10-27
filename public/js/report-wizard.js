@@ -139,8 +139,9 @@
   type.addEventListener('change', () => fillItems(''));
   item.addEventListener('change', () => syncOther());
 
-  // ---------- File upload (images / videos only, 50MB) ----------
-  const MAX = 50 * 1024 * 1024;
+  // ---------- File upload (images / videos only, size limit set by the server) ----------
+  const MAX_MB = (window.FX && window.FX.uploadMaxMb) || 50;
+  const MAX = MAX_MB * 1024 * 1024;
   const dz = $('dropzone'), input = $('files'), list = $('fileList'), errBox = $('fileError');
   let selected = [];
   const form = $('reportForm');
@@ -154,6 +155,7 @@
     if (!type.value) { msg = 'Please choose a concern type.'; type.focus(); }
     else if (!item.value) { msg = 'Please choose an item.'; item.focus(); }
     else if (item.value === 'Other' && !itemOther.value.trim()) { msg = 'Please type the specific item you are reporting.'; itemOther.focus(); }
+    else if (!$('description').value.trim()) { msg = 'Please describe your concern.'; $('description').classList.add('is-invalid'); $('description').focus(); }
     if (msg) { wizError.textContent = msg; return; }
     if (selected.length === 0) {
       dz.classList.add('is-invalid');
@@ -167,6 +169,10 @@
     }).then(function (ok) { if (ok) { form.dataset.confirmed = '1'; form.submit(); } });
   });
 
+  $('description').addEventListener('input', function () {
+    if (this.value.trim()) { this.classList.remove('is-invalid'); if (wizError.textContent === 'Please describe your concern.') wizError.textContent = ''; }
+  });
+
   $('browseBtn').addEventListener('click', () => input.click());
   input.addEventListener('change', () => { addFiles(input.files); });
 
@@ -178,7 +184,7 @@
     const problems = [];
     Array.from(fileList).forEach(f => {
       if (!/^(image|video)\//.test(f.type)) { problems.push('"' + f.name + '" is not an image or video.'); return; }
-      if (f.size > MAX)                     { problems.push('"' + f.name + '" is larger than 50MB.'); return; }
+      if (f.size > MAX)                     { problems.push('"' + f.name + '" is larger than ' + MAX_MB + 'MB.'); return; }
       if (!selected.some(s => s.name === f.name && s.size === f.size)) selected.push(f);
     });
     errBox.innerHTML = problems.map(p => p.replace(/</g, '&lt;')).join('<br>');

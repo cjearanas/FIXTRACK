@@ -219,7 +219,9 @@ class ReportController extends Controller
         } elseif ($old['item'] === 'Other' && $old['item_other'] === '') {
             $errors[] = 'Please type the specific item you are reporting.';
         }
-        if (mb_strlen($old['description']) > 1000) {
+        if ($old['description'] === '') {
+            $errors[] = 'Please describe your concern.';
+        } elseif (mb_strlen($old['description']) > 1000) {
             $errors[] = 'Description is too long (max 1000 characters).';
         }
 
