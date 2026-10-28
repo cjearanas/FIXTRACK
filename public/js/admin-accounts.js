@@ -69,7 +69,26 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
 
+  // Save only once: a double click (or pressing Enter twice) sends the form a single time
+  var saveForm = modalEl.querySelector('form');
+  var saveBtn = saveForm.querySelector('button[type="submit"]');
+  var saveLabel = saveBtn.innerHTML;
+  var saving = false;
+  function resetSaving() {
+    saving = false;
+    saveBtn.disabled = false;
+    saveBtn.innerHTML = saveLabel;
+  }
+  saveForm.addEventListener('submit', function (e) {
+    if (saving) { e.preventDefault(); return; }          // already on its way
+    saving = true;
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Saving...';
+  });
+  window.addEventListener('pageshow', resetSaving);      // coming back with the Back button
+
   modalEl.addEventListener('show.bs.modal', function (ev) {
+    resetSaving();
     var btn = ev.relatedTarget;
     if (btn && btn.dataset.id) { showErrors([]); fill(accounts[btn.dataset.id]); }
     else if (!btn && old) fill(old);        // reopened after a validation error: keep the messages from the server
