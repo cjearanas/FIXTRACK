@@ -14,6 +14,18 @@ document.addEventListener('DOMContentLoaded', function () {
     setPasswordVisible($('f-password').type === 'password');
   });
 
+  // Show or clear the "what is wrong" box at the top of the popup
+  function showErrors(list) {
+    var box = $('f-errors'), ul = $('f-errors-list');
+    ul.innerHTML = '';
+    (list || []).forEach(function (m) {
+      var li = document.createElement('li');
+      li.textContent = m;
+      ul.appendChild(li);
+    });
+    box.hidden = !(list && list.length);
+  }
+
   function fill(a) {
     var editing = a && a.id > 0;
     $('accountModalTitle').textContent = editing ? 'Edit account' : 'Add account';
@@ -50,16 +62,18 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!f) return;
     var okType = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].indexOf(f.type) !== -1;
     if (!okType || f.size > 5 * 1024 * 1024) {
-      alert(!okType ? 'Only JPG, PNG, WebP or GIF pictures are allowed.' : 'The picture is larger than 5MB.');
+      showErrors([!okType ? 'Only JPG, PNG, WebP or GIF pictures are allowed.' : 'The picture is larger than 5MB.']);
       this.value = '';
+    } else {
+      showErrors([]);
     }
   });
 
   modalEl.addEventListener('show.bs.modal', function (ev) {
     var btn = ev.relatedTarget;
-    if (btn && btn.dataset.id) fill(accounts[btn.dataset.id]);
-    else if (!btn && old) fill(old);        // reopened after a validation error
-    else fill(null);
+    if (btn && btn.dataset.id) { showErrors([]); fill(accounts[btn.dataset.id]); }
+    else if (!btn && old) fill(old);        // reopened after a validation error: keep the messages from the server
+    else { showErrors([]); fill(null); }
   });
   if (old) bootstrap.Modal.getOrCreateInstance(modalEl).show();
 

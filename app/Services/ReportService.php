@@ -567,6 +567,11 @@ class ReportService
                 if (is_array($f)) { $files[$i]['text'] = $texts[$i]; }
             }
         }
+        if (!$admin) {                                          // only admins may see who filed each photo
+            foreach ($files as $i => $f) {
+                if (is_array($f)) { unset($files[$i]['by']); }
+            }
+        }
         $canAssignHere = $staff && $open && !$assignedId && !$reqId && Campus::staffCanHandle($me, $type);
 
         $detail = [

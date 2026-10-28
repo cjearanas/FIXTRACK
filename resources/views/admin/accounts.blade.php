@@ -6,12 +6,6 @@
 
   @include('partials.flash')
 
-  @if (count($errorsList))
-    <div class="alert alert-danger">
-      <ul class="mb-0">@foreach ($errorsList as $err)<li>{{ $err }}</li>@endforeach</ul>
-    </div>
-  @endif
-
   <div class="card">
     <div class="card-header bg-dark text-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
       <span class="fw-semibold">{{ $cfg['title'] }} <span class="badge text-bg-secondary ms-1">{{ $accounts->count() }}</span></span>
@@ -90,6 +84,12 @@
         <div class="modal-body">
           @csrf
           <input type="hidden" name="id" id="f-id" value="0">
+
+          {{-- What is wrong with the account (shown here, inside the popup, so the admin sees it right away) --}}
+          <div id="f-errors" class="alert alert-danger small" role="alert" @if (!count($errorsList)) hidden @endif>
+            <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>The account was not saved. Please fix this:</div>
+            <ul class="mb-0 ps-3" id="f-errors-list">@foreach ($errorsList as $err)<li>{{ $err }}</li>@endforeach</ul>
+          </div>
 
           <div class="row g-3">
             <div class="col-md-5"><label class="form-label small fw-semibold" for="f-last_name">Last name</label>
