@@ -35,7 +35,7 @@
       <span class="fw-semibold">{{ $pageTitle }}</span>
 
       <span class="d-flex flex-wrap align-items-center gap-3">
-        
+        <span class="small text-white-50">Click a row to open its details</span>
         @if ($me->isAdmin())
           <button type="button" class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#reportToolsModal">
             <i class="bi bi-printer me-1"></i>Print / Export
@@ -123,10 +123,10 @@
           <div class="modal-footer flex-wrap justify-content-between">
             <div class="d-flex gap-2">
               <button type="submit" formaction="{{ route('log.export') }}" name="kind" value="reports" class="btn btn-outline-dark btn-sm">
-                <i class="bi bi-filetype-csv me-1"></i>Export reports (CSV)
+                <i class="bi bi-file-earmark-excel me-1"></i>Export reports (Excel)
               </button>
               <button type="submit" formaction="{{ route('log.export') }}" name="kind" value="audit" class="btn btn-outline-dark btn-sm">
-                <i class="bi bi-filetype-csv me-1"></i>Export audit trail (CSV)
+                <i class="bi bi-file-earmark-excel me-1"></i>Export audit trail (Excel)
               </button>
             </div>
             <button type="submit" formaction="{{ route('log.print') }}" formtarget="_blank" class="btn btn-dark">

@@ -103,7 +103,7 @@ class ReportController extends Controller
         ]);
     }
 
-    /** CSV download for Excel and other systems: kind=reports (one row per report) or kind=audit (one row per audit event) */
+    /** Excel (.xlsx) download (CSV if the server cannot build it): kind=reports (one row per report) or kind=audit (one row per audit event) */
     public function exportCsv(Request $request)
     {
         [$reports, $filters] = $this->reportSelection($request);
@@ -130,6 +130,15 @@ class ReportController extends Controller
                     $rows[] = [$code, (string) $e->created_at, AuditLog::label((string) $e->action), $e->actor_name, $e->detail];
                 }
             }
+        }
+
+        // Excel file: the columns are sized to fit, so no cell shows "####". Falls back to CSV if the server cannot zip.
+        if (\App\Services\XlsxWriter::available()) {
+            $file = \App\Services\XlsxWriter::build($rows, $kind === 'audit' ? 'Audit trail' : 'Reports');
+            $xlsx = preg_replace('/\.csv$/', '.xlsx', $name);
+            return response()->download($file, $xlsx, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ])->deleteFileAfterSend(true);
         }
 
         return response()->streamDownload(function () use ($rows, $safe) {
