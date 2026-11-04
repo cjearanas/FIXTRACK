@@ -58,7 +58,7 @@
                 data-confirm="{{ $f->active ? 'People will no longer be able to report problems on this floor. Its old reports are kept.' : 'People will be able to report problems on this floor again.' }}"
                 data-confirm-yes="{{ $f->active ? 'Yes, disable it' : 'Yes, enable it' }}">
             @csrf
-            <button type="submit" class="btn btn-sm btn-outline-{{ $f->active ? 'warning' : 'success' }}">
+            <button type="submit" class="btn btn-sm {{ $f->active ? 'btn-switch-off' : 'btn-switch-on' }}">
               <i class="bi bi-{{ $f->active ? 'slash-circle' : 'check-circle' }}"></i> {{ $f->active ? 'Disable' : 'Enable' }}
             </button>
           </form>
@@ -90,7 +90,7 @@
                         data-confirm="{{ $r->active ? 'People will no longer be able to report problems in this room. Its old reports are kept.' : 'People will be able to report problems in this room again.' }}"
                         data-confirm-yes="{{ $r->active ? 'Yes, disable it' : 'Yes, enable it' }}">
                     @csrf
-                    <button type="submit" class="btn btn-sm btn-outline-{{ $r->active ? 'warning' : 'success' }}">
+                    <button type="submit" class="btn btn-sm {{ $r->active ? 'btn-switch-off' : 'btn-switch-on' }}">
                       <i class="bi bi-{{ $r->active ? 'slash-circle' : 'check-circle' }}"></i> {{ $r->active ? 'Disable' : 'Enable' }}
                     </button>
                   </form>

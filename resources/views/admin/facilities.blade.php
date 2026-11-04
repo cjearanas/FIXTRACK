@@ -55,7 +55,7 @@
                       data-confirm="{{ $b->active ? 'People will no longer be able to report problems in this building. Its old reports are kept.' : 'People will be able to report problems in this building again.' }}"
                       data-confirm-yes="{{ $b->active ? 'Yes, disable it' : 'Yes, enable it' }}">
                   @csrf
-                  <button type="submit" class="btn btn-sm btn-outline-{{ $b->active ? 'warning' : 'success' }}">
+                  <button type="submit" class="btn btn-sm {{ $b->active ? 'btn-switch-off' : 'btn-switch-on' }}">
                     <i class="bi bi-{{ $b->active ? 'slash-circle' : 'check-circle' }}"></i> {{ $b->active ? 'Disable' : 'Enable' }}
                   </button>
                 </form>

@@ -360,19 +360,14 @@ body.login-page { background: linear-gradient(135deg, var(--pcu-navy) 0%, var(--
 .rm-pick-item.is-disabled { opacity: .5; cursor: not-allowed; }
 .rm-pick-list[hidden], #rm-assign-picker[hidden] { display: none; }
 
-/* concern types & items page: easier to read */
-.concern-card .card-header { padding-top: .7rem !important; padding-bottom: .7rem !important; }
-.concern-card .card-header .fw-semibold { font-size: 1.1rem; color: #14233c; }
-.concern-card .card-header .badge { font-size: .78rem; font-weight: 700; padding: .35em .65em; vertical-align: middle; }
-.concern-card .card-header .badge.border { color: #2b3a52 !important; background: #fff !important; border-color: #aab4c3 !important; }
-.concern-card tbody td:first-child { font-size: 1rem; font-weight: 500; color: #1d2733; }
-.concern-card tbody .badge { font-size: .78rem; font-weight: 600; color: #2b3a52 !important; }
+/* switch off / disable buttons and office badges: stronger colors, same size as before */
+.concern-card .card-header .badge.border { color: #2b3a52 !important; border-color: #aab4c3 !important; }
+.concern-card tbody .badge:not(.text-bg-warning) { color: #2b3a52 !important; }
 .concern-card tbody .badge.text-bg-warning { color: #3d2c00 !important; }
-.concern-card .btn { font-weight: 600; }
-.dept-badge { color: #fff !important; letter-spacing: .03em; }
+.dept-badge { color: #fff !important; font-weight: 700; }
 .dept-gso  { background: #c2410c !important; }
 .dept-ictc { background: #1c4aa0 !important; }
-.btn-switch-off { color: #8a3b00; background: #fff4e0; border: 1.5px solid #c2650a; }
-.btn-switch-off:hover, .btn-switch-off:focus-visible { color: #fff; background: #c2650a; border-color: #c2650a; }
-.btn-switch-on { color: #0b5a2f; background: #e6f6ec; border: 1.5px solid #1f8a4c; }
-.btn-switch-on:hover, .btn-switch-on:focus-visible { color: #fff; background: #1f8a4c; border-color: #1f8a4c; }
+.btn-switch-off { color: #8a3b00; background: #fff4e0; border-color: #c2650a; }
+.btn-switch-off:hover, .btn-switch-off:focus-visible, .btn-switch-off:active { color: #fff; background: #c2650a; border-color: #c2650a; }
+.btn-switch-on { color: #0b5a2f; background: #e6f6ec; border-color: #1f8a4c; }
+.btn-switch-on:hover, .btn-switch-on:focus-visible, .btn-switch-on:active { color: #fff; background: #1f8a4c; border-color: #1f8a4c; }
