@@ -35,11 +35,11 @@
       $tReports = $reportsByType[$t->name] ?? 0;
       $sc = $scopes[$t->id] ?? ['scope' => 'all', 'rooms' => []];
     @endphp
-    <div class="card mb-3">
+    <div class="card mb-3 concern-card">
       <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <span class="fw-semibold">
           {{ $t->name }}
-          <span class="badge text-bg-{{ $t->department === 'ICTC' ? 'primary' : 'secondary' }} ms-1">{{ $t->department }}</span>
+          <span class="badge dept-badge dept-{{ strtolower($t->department) }} ms-1">{{ $t->department }}</span>
           <span class="badge text-bg-light border ms-1">{{ count($rows) }} items</span>
           @if ($isBuiltin)<span class="badge text-bg-light border ms-1">Standard</span>@endif
           @if (!$t->active)<span class="badge text-bg-warning ms-1">Switched off</span>@endif
@@ -57,7 +57,7 @@
                   data-confirm="{{ $t->active ? 'People will no longer be able to choose this concern type. Old reports are kept.' : 'People will be able to choose this concern type again.' }}"
                   data-confirm-yes="{{ $t->active ? 'Yes, switch it off' : 'Yes, switch it on' }}">
               @csrf
-              <button type="submit" class="btn btn-sm btn-outline-{{ $t->active ? 'warning' : 'success' }}">
+              <button type="submit" class="btn btn-sm {{ $t->active ? 'btn-switch-off' : 'btn-switch-on' }}">
                 <i class="bi bi-{{ $t->active ? 'slash-circle' : 'check-circle' }}"></i> {{ $t->active ? 'Switch off' : 'Switch on' }}
               </button>
             </form>
@@ -92,7 +92,7 @@
                           data-confirm="{{ $i->active ? 'People will no longer be able to choose this item. Old reports are kept.' : 'People will be able to choose this item again.' }}"
                           data-confirm-yes="{{ $i->active ? 'Yes, switch it off' : 'Yes, switch it on' }}">
                       @csrf
-                      <button type="submit" class="btn btn-sm btn-outline-{{ $i->active ? 'warning' : 'success' }}">
+                      <button type="submit" class="btn btn-sm {{ $i->active ? 'btn-switch-off' : 'btn-switch-on' }}">
                         <i class="bi bi-{{ $i->active ? 'slash-circle' : 'check-circle' }}"></i> {{ $i->active ? 'Switch off' : 'Switch on' }}
                       </button>
                     </form>
