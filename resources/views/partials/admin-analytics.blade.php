@@ -96,43 +96,46 @@
                 $tied   = count($leaders) > 1;
                 $share  = fn(int $n) => round($n / $total * 100);
                 $top3   = array_sum(array_column(array_slice($list, 0, 3), 'n'));
-                // the up-and-down scale: whole numbers, at most 5 steps
-                $stepSize = 1;
-                foreach ([1, 2, 5, 10, 20, 50, 100, 200, 500, 1000] as $try) { $stepSize = $try; if (ceil($max / $try) <= 5) break; }
-                $segments = max(1, (int) ceil($max / $stepSize));
-                $scaleTop = $segments * $stepSize;
+                // donut: one slice per room/item, leader(s) orange, the rest of the reports grey
+                $palette = ['#1c4aa0', '#0f8b8d', '#7a5cc7', '#c2407a', '#4f8a3c', '#a07a1c', '#5b6b82'];
+                $shown   = array_sum(array_column($list, 'n'));
+                $other   = max(0, $total - $shown);
+                $slices  = [];
+                $ci = 0;
+                foreach ($list as $row) {
+                    $slices[] = ['label' => $row['label'], 'sub' => $row['sub'], 'n' => $row['n'], 'people' => $row['people'],
+                        'color' => $row['n'] === $max ? 'var(--an-hot)' : $palette[$ci++ % count($palette)], 'top' => $row['n'] === $max];
+                }
+                if ($other > 0) $slices[] = ['label' => 'Other ' . $noun, 'sub' => null, 'n' => $other, 'people' => null, 'color' => '#c9ccd1', 'top' => false];
+                $circ = 2 * M_PI * 42; $acc = 0;
             @endphp
             <div class="tab-pane fade {{ $loop->first ? 'show active' : '' }}" id="an-{{ $key }}" role="tabpanel">
               @if ($list)
-                <div class="an-top" role="img"
+                <div class="an-donut-wrap" role="img"
                      aria-label="Most reported {{ $noun }}, {{ $a['range'] }}. {{ $leaders[0]['label'] }} has the most with {{ $plural($max, 'report') }}.">
-                  <div class="an-top-axis">Number of reports</div>
-                  <div class="an-top-chart">
-                    <div class="an-yaxis">
-                      @for ($i = $segments; $i >= 0; $i--)
-                        <span style="bottom: {{ round($i / $segments * 100, 2) }}%">{{ $i * $stepSize }}</span>
-                      @endfor
-                    </div>
-                    <div class="an-plot">
-                      @for ($i = 0; $i <= $segments; $i++)
-                        <div class="an-gridline" style="bottom: {{ round($i / $segments * 100, 2) }}%"></div>
-                      @endfor
-                      <div class="an-cols">
-                        @foreach ($list as $row)
-                          <div class="an-col {{ $row['n'] === $max ? 'is-top' : '' }}" tabindex="0"
-                               data-tip="{{ $row['label'] }} ({{ $row['sub'] }}): {{ $plural($row['n'], 'report') }}, {{ $share($row['n']) }}% of all reports, {{ $plural($row['people'], 'person', 'people') }} reported">
-                            <div class="an-bar" style="height: {{ round($row['n'] / $scaleTop * 100, 2) }}%"><span class="an-val">{{ $row['n'] }}</span></div>
-                          </div>
-                        @endforeach
-                      </div>
-                    </div>
+                  <div class="an-donut">
+                    <svg viewBox="0 0 100 100" aria-hidden="true">
+                      <circle cx="50" cy="50" r="42" fill="none" stroke="#eef0f3" stroke-width="14"/>
+                      @foreach ($slices as $sl)
+                        @php $len = $sl['n'] / $total * $circ; @endphp
+                        <circle class="an-slice" cx="50" cy="50" r="42" fill="none" stroke="{{ $sl['color'] }}" stroke-width="14"
+                                stroke-dasharray="{{ round(max($len - 0.6, 0.1), 3) }} {{ round($circ - max($len - 0.6, 0.1), 3) }}"
+                                stroke-dashoffset="{{ round(-$acc, 3) }}" transform="rotate(-90 50 50)" tabindex="0"
+                                data-tip="{{ $sl['label'] }}{{ $sl['sub'] ? ' ('.$sl['sub'].')' : '' }}: {{ $plural($sl['n'], 'report') }}, {{ $share($sl['n']) }}% of all reports{{ $sl['people'] !== null ? ', '.$plural($sl['people'], 'person', 'people').' reported' : '' }}"/>
+                        @php $acc += $len; @endphp
+                      @endforeach
+                    </svg>
+                    <div class="an-donut-center"><b>{{ $total }}</b><span>{{ $total === 1 ? 'report' : 'reports' }}</span></div>
                   </div>
-                  <div class="an-top-labels">
-                    @foreach ($list as $row)
-                      <span class="{{ $row['n'] === $max ? 'is-top' : '' }}" title="{{ $row['label'] }} ({{ $row['sub'] }})">{{ $row['label'] }}</span>
+                  <ul class="an-dlg">
+                    @foreach ($slices as $sl)
+                      <li class="{{ $sl['top'] ? 'is-top' : '' }}" @if($sl['n'] && $sl['sub']) data-tip="{{ $sl['label'] }} ({{ $sl['sub'] }})" @endif>
+                        <i style="background: {{ $sl['color'] }}"></i>
+                        <span class="an-lg-name">{{ $sl['label'] }}</span>
+                        <span class="an-lg-n">{{ $sl['n'] }} <small>{{ $share($sl['n']) }}%</small></span>
+                      </li>
                     @endforeach
-                  </div>
-                  <div class="an-key"><span><i style="background: var(--an-hot)"></i>Most reported</span><span><i style="background: var(--an-bar)"></i>Others</span></div>
+                  </ul>
                 </div>
 
                 <div class="an-insight">
