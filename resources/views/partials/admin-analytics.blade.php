@@ -41,7 +41,7 @@
   <div class="row g-3">
 
     {{-- concerns per day --}}
-    <div class="col-lg-7">
+    <div class="col-lg-6">
       <div class="card h-100">
         <div class="card-header bg-dark text-white fw-semibold py-3">Concerns per day</div>
         <div class="card-body">
@@ -76,7 +76,7 @@
     </div>
 
     {{-- most reported facilities --}}
-    <div class="col-lg-5">
+    <div class="col-lg-6">
       <div class="card h-100">
         <div class="card-header bg-dark text-white fw-semibold py-3 d-flex justify-content-between align-items-center">
           <span>Frequently reported</span>
@@ -87,21 +87,66 @@
         </div>
         <div class="card-body tab-content">
           @foreach (['rooms' => $a['rooms'], 'items' => $a['items']] as $key => $list)
+            @php
+                $noun   = $key === 'rooms' ? 'rooms' : 'items';
+                $list   = array_values($list);
+                $total  = max(1, (int) $a['total']);
+                $max    = $list ? $list[0]['n'] : 0;
+                $leaders = array_values(array_filter($list, fn($x) => $x['n'] === $max));
+                $tied   = count($leaders) > 1;
+                $share  = fn(int $n) => round($n / $total * 100);
+                $top3   = array_sum(array_column(array_slice($list, 0, 3), 'n'));
+                // the up-and-down scale: whole numbers, at most 5 steps
+                $stepSize = 1;
+                foreach ([1, 2, 5, 10, 20, 50, 100, 200, 500, 1000] as $try) { $stepSize = $try; if (ceil($max / $try) <= 5) break; }
+                $segments = max(1, (int) ceil($max / $stepSize));
+                $scaleTop = $segments * $stepSize;
+            @endphp
             <div class="tab-pane fade {{ $loop->first ? 'show active' : '' }}" id="an-{{ $key }}" role="tabpanel">
-              @forelse ($list as $row)
-                @php $w = round($row['n'] / $list[0]['n'] * 100, 2); @endphp
-                <div class="an-rank" tabindex="0"
-                     data-tip="{{ $row['label'] }} ({{ $row['sub'] }}): {{ $plural($row['n'], 'report') }}, {{ $plural($row['people'], 'person', 'people') }} reported">
-                  <div class="an-rank-head">
-                    <span class="an-rank-name">{{ $row['label'] }}</span>
-                    <span class="an-rank-n">{{ $row['n'] }}</span>
+              @if ($list)
+                <div class="an-top" role="img"
+                     aria-label="Most reported {{ $noun }}, {{ $a['range'] }}. {{ $leaders[0]['label'] }} has the most with {{ $plural($max, 'report') }}.">
+                  <div class="an-top-axis">Number of reports</div>
+                  <div class="an-top-chart">
+                    <div class="an-yaxis">
+                      @for ($i = $segments; $i >= 0; $i--)
+                        <span style="bottom: {{ round($i / $segments * 100, 2) }}%">{{ $i * $stepSize }}</span>
+                      @endfor
+                    </div>
+                    <div class="an-plot">
+                      @for ($i = 0; $i <= $segments; $i++)
+                        <div class="an-gridline" style="bottom: {{ round($i / $segments * 100, 2) }}%"></div>
+                      @endfor
+                      <div class="an-cols">
+                        @foreach ($list as $row)
+                          <div class="an-col {{ $row['n'] === $max ? 'is-top' : '' }}" tabindex="0"
+                               data-tip="{{ $row['label'] }} ({{ $row['sub'] }}): {{ $plural($row['n'], 'report') }}, {{ $share($row['n']) }}% of all reports, {{ $plural($row['people'], 'person', 'people') }} reported">
+                            <div class="an-bar" style="height: {{ round($row['n'] / $scaleTop * 100, 2) }}%"><span class="an-val">{{ $row['n'] }}</span></div>
+                          </div>
+                        @endforeach
+                      </div>
+                    </div>
                   </div>
-                  <div class="an-rank-track"><div class="an-rank-bar" style="width: {{ $w }}%"></div></div>
-                  <div class="an-rank-sub">{{ $row['sub'] }}</div>
+                  <div class="an-top-labels">
+                    @foreach ($list as $row)
+                      <span class="{{ $row['n'] === $max ? 'is-top' : '' }}" title="{{ $row['label'] }} ({{ $row['sub'] }})">{{ $row['label'] }}</span>
+                    @endforeach
+                  </div>
+                  <div class="an-key"><span><i style="background: var(--an-hot)"></i>Most reported</span><span><i style="background: var(--an-bar)"></i>Others</span></div>
                 </div>
-              @empty
+
+                <div class="an-insight">
+                  <b>INSIGHT</b>
+                  @if ($tied)
+                    {{ count($leaders) }} {{ $noun }} are tied for the most reports, {{ $plural($max, 'report') }} each.
+                  @else
+                    <strong>{{ $leaders[0]['label'] }}</strong> ({{ $leaders[0]['sub'] }}) is reported the most: {{ $plural($max, 'report') }}, {{ $share($max) }}% of all.
+                  @endif
+                  @if (count($list) >= 3) The top 3 {{ $noun }} make up {{ $share($top3) }}% of all reports. @endif
+                </div>
+              @else
                 <div class="text-body-secondary">No reports in this period.</div>
-              @endforelse
+              @endif
             </div>
           @endforeach
         </div>
