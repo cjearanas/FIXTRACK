@@ -37,6 +37,10 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/account/avatar/remove', [AccountController::class, 'avatarRemove'])->name('account.avatar.remove');
     Route::post('/account/password', [AccountController::class, 'password'])->name('account.password');
 
+    // how-to guide for students, faculty and maintenance staff
+    Route::get('/tutorial', fn () => view('tutorial', ['role' => auth()->user()->isStaff() ? 'staff' : 'user']))
+        ->middleware('role:user,staff')->name('tutorial');
+
     // students and faculty file reports
     Route::middleware('role:user')->group(function () {
         Route::get('/report-issue', [ReportController::class, 'create'])->name('report.create');
@@ -80,5 +84,6 @@ Route::middleware(['auth', 'active'])->group(function () {
             ->whereIn('type', ['user', 'staff'])->name('admin.accounts.save');
         Route::post('/admin/accounts/{type}/{id}/toggle', [AdminAccountController::class, 'toggle'])
             ->whereIn('type', ['user', 'staff'])->whereNumber('id')->name('admin.accounts.toggle');
+
     });
 });

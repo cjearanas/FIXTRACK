@@ -18,9 +18,11 @@
                             'active' => request()->routeIs('log') && request()->query('view') !== 'assigned'];
         $nav['assigned'] = ['href' => route('log', ['view' => 'assigned']), 'icon' => 'bi-tools', 'label' => 'Assigned Task',
                             'active' => request()->routeIs('log') && request()->query('view') === 'assigned'];
+        $nav['tutorial'] = ['href' => route('tutorial'), 'icon' => 'bi-journal-bookmark', 'label' => 'Tutorial', 'active' => request()->routeIs('tutorial')];
     } else {
         $nav['report'] = ['href' => route('report.create'), 'icon' => 'bi-exclamation-circle', 'label' => 'Report an Issue', 'active' => request()->routeIs('report.*')];
         $nav['log']    = ['href' => route('log'), 'icon' => 'bi-clipboard-check', 'label' => 'Maintenance Log', 'active' => request()->routeIs('log')];
+        $nav['tutorial'] = ['href' => route('tutorial'), 'icon' => 'bi-journal-bookmark', 'label' => 'Tutorial', 'active' => request()->routeIs('tutorial')];
     }
     $unread = \App\Services\Notifier::unread((int) $me->id);
     $avatar = $me->avatarUrl();
