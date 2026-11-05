@@ -80,26 +80,33 @@
         </div>
       </div>
 
-      <div class="col-md-4">
-        <a href="{{ route('log') }}" class="{{ $boxBase }} text-bg-dark">
-          <i class="bi bi-clipboard-check fs-1"></i>
+      <div class="col-6 col-md-3">
+        <a href="{{ route('log') }}" class="{{ $boxBase }} dashboard-box-sm text-bg-dark">
+          <i class="bi bi-clipboard-check fs-2"></i>
           Maintenance Log
         </a>
       </div>
 
-      <div class="col-md-4">
-        <a href="{{ route('log', ['q' => 'unassigned']) }}" class="{{ $boxBase }} text-bg-secondary">
+      <div class="col-6 col-md-3">
+        <a href="{{ route('log', ['q' => 'unassigned']) }}" class="{{ $boxBase }} dashboard-box-sm text-bg-secondary">
           <span class="position-absolute top-0 end-0 m-2 small">{{ \App\Services\ReportService::countAvailable($me) }}</span>
-          <i class="bi bi-person-plus fs-1"></i>
+          <i class="bi bi-person-plus fs-2"></i>
           Available Tasks
         </a>
       </div>
 
-      <div class="col-md-4">
-        <a href="{{ route('log', ['view' => 'assigned']) }}" class="{{ $boxBase }} text-bg-primary">
+      <div class="col-6 col-md-3">
+        <a href="{{ route('log', ['view' => 'assigned']) }}" class="{{ $boxBase }} dashboard-box-sm text-bg-primary">
           <span class="position-absolute top-0 end-0 m-2 small">{{ \App\Services\ReportService::countActiveTasks($me) }}</span>
-          <i class="bi bi-tools fs-1"></i>
+          <i class="bi bi-tools fs-2"></i>
           Assigned Task
+        </a>
+      </div>
+
+      <div class="col-6 col-md-3">
+        <a href="{{ route('tutorial') }}" class="{{ $boxBase }} dashboard-box-sm bg-info text-white">
+          <i class="bi bi-journal-bookmark fs-2"></i>
+          Tutorial
         </a>
       </div>
 
@@ -120,29 +127,26 @@
         </div>
       </div>
 
-      <div class="col-md-4">
-        <a href="{{ route('report.create') }}" class="{{ $boxBase }} text-bg-danger">
-          <i class="bi bi-exclamation-triangle fs-1"></i>
+      <div class="col-6 col-md-3">
+        <a href="{{ route('report.create') }}" class="{{ $boxBase }} dashboard-box-sm text-bg-danger">
+          <i class="bi bi-exclamation-triangle fs-2"></i>
           Report an Issue
         </a>
       </div>
 
-      <div class="col-md-4">
-        <a href="{{ route('log') }}" class="{{ $boxBase }} text-bg-dark">
-          <i class="bi bi-clipboard-check fs-1"></i>
+      <div class="col-6 col-md-3">
+        <a href="{{ route('log') }}" class="{{ $boxBase }} dashboard-box-sm text-bg-dark">
+          <i class="bi bi-clipboard-check fs-2"></i>
           Maintenance Log
         </a>
       </div>
 
-      @foreach (\App\Support\Fx::STATUSES as $label => $s)
-        <div class="col-md-4">
-          <a href="{{ route('log') }}#tab-{{ $s['tab'] }}" class="{{ $boxBase }} text-bg-{{ $s['badge'] }}">
-            <span class="position-absolute top-0 end-0 m-2 small">{{ \App\Services\ReportService::count($me, $label) }}</span>
-            <i class="bi {{ $s['icon'] }} fs-1"></i>
-            {{ $label === 'Resolved' ? 'Resolved Issue' : $label }}
-          </a>
-        </div>
-      @endforeach
+      <div class="col-6 col-md-3">
+        <a href="{{ route('tutorial') }}" class="{{ $boxBase }} dashboard-box-sm bg-info text-white">
+          <i class="bi bi-journal-bookmark fs-2"></i>
+          Tutorial
+        </a>
+      </div>
 
     </div>
 
