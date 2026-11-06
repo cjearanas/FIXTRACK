@@ -81,7 +81,7 @@
     }
     $heading = $fil ? 'Paano gamitin ang FixTrack' : 'How to use FixTrack';
     $stepWord = $fil ? 'Hakbang' : 'Step';
-    $faqHead = $fil ? 'Mga madalas itanong' : 'Common questions';
+    $faqHead = $fil ? 'Mga madalas itanong' : 'FAQ (Frequently Asked Questions)';
 @endphp
 
 <div class="card mb-3">
