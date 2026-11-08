@@ -91,7 +91,6 @@ class FacilityController extends Controller
             'roomsOf'     => $roomsOf,
             'roomReports' => $roomReports,
             'image'       => Campus::buildingImage($b->name, $b->photo),
-            'history'     => FacilityLog::recent('facility', 15, $b->name),
             'errorsList'  => array_unique((array)session('facility_errors', [])),
         ]);
     }
