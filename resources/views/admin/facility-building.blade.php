@@ -111,8 +111,6 @@
     <div class="alert alert-secondary">This building has no floors yet. Use <b>Add floor</b> to start.</div>
   @endforelse
 
-  @include('partials.facility-history', ['history' => $history])
-
 @endsection
 
 @section('modals')

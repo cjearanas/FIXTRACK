@@ -1,98 +1,384 @@
-@extends('layouts.app')
+<?php
 
-@section('title', 'Facilities')
+namespace App\Http\Controllers;
 
-@section('content')
+use App\Models\Building;
+use App\Models\ConcernItemRoom;
+use App\Models\ConcernTypeRoom;
+use App\Models\Floor;
+use App\Models\Report;
+use App\Models\Room;
+use App\Services\FacilityLog;
+use App\Services\Uploads;
+use App\Support\Campus;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
-  @include('partials.facility-tabs', ['active' => 'buildings'])
-  @include('partials.flash')
+/**
+ * Admin: manage the campus facilities (buildings → floors → rooms) that people can pick on Report an Issue.
+ * Disabling hides something from Report an Issue but keeps every old report. Removing is only allowed
+ * when no report was ever filed there.
+ */
+class FacilityController extends Controller
+{
+    private const MAX = ['building' => 60, 'floor' => 40, 'room' => 120];   // same as the reports table columns
+    private const LABEL = ['building' => 'building', 'floor' => 'floor', 'room' => 'room'];
 
-  @if (count($errorsList))
-    <div class="alert alert-danger">
-      <ul class="mb-0">@foreach ($errorsList as $err)<li>{{ $err }}</li>@endforeach</ul>
-    </div>
-  @endif
+    /** Buildings list */
+    public function index()
+    {
+        $buildings = Building::orderBy('sort')->orderBy('id')->get();
+        $floors = Floor::all();
+        $rooms  = Room::all();
 
-  <div class="card">
-    <div class="card-header bg-dark text-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-      <span class="fw-semibold">Facilities <span class="badge text-bg-secondary ms-1">{{ count($rows) }} buildings</span></span>
-      <button type="button" class="btn btn-primary btn-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#facilityModal"
-              data-kind="building" data-id="0">
-        <i class="bi bi-plus-lg me-1"></i>Add building
-      </button>
-    </div>
+        $floorsOf = [];
+        foreach ($floors as $f) {
+            $floorsOf[$f->building_id][] = $f;
+        }
+        $roomCount = [];
+        $floorBuilding = [];
+        foreach ($floors as $f) {
+            $floorBuilding[$f->id] = $f->building_id;
+        }
+        foreach ($rooms as $r) {
+            $b = $floorBuilding[$r->floor_id] ?? null;
+            if ($b) {
+                $roomCount[$b] = ($roomCount[$b] ?? 0) + 1;
+            }
+        }
 
-    <div class="card-body fx-dt">
-      <p class="text-body-secondary small">
-        These are the buildings, floors and rooms people can pick on <b>Report an Issue</b>.
-        Open a building to manage its floors and rooms. <b>Disable</b> hides something without losing its old reports.
-      </p>
-      @php $heads = '<th>Building</th><th>Floors</th><th>Rooms</th><th>Reports</th><th>Status</th><th class="text-end">Actions</th>'; @endphp
-      <table class="table table-striped table-hover align-middle w-100" id="facTable" data-noun="buildings">
-        <thead><tr>{!! $heads !!}</tr></thead>
-        <tbody>
-          @foreach ($rows as $row)
-            @php $b = $row['b']; @endphp
-            <tr>
-              <td class="text-nowrap">
-                <img src="{{ $row['image'] }}" alt="" class="rounded me-2 align-middle" style="width:48px;height:32px;object-fit:cover">
-                <a href="{{ route('admin.facilities.building', ['id' => $b->id]) }}" class="fw-semibold text-decoration-none">{{ $b->name }}</a>
-              </td>
-              <td>{{ $row['floors'] }}</td>
-              <td>{{ $row['rooms'] }}</td>
-              <td>{{ $row['reports'] }}</td>
-              <td><span class="badge text-bg-{{ $b->active ? 'success' : 'secondary' }}">{{ $b->active ? 'Active' : 'Disabled' }}</span></td>
-              <td class="text-end text-nowrap">
-                <a href="{{ route('admin.facilities.building', ['id' => $b->id]) }}" class="btn btn-outline-dark btn-sm">
-                  <i class="bi bi-door-open"></i> Floors &amp; rooms
-                </a>
-                <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#facilityModal"
-                        data-kind="building" data-id="{{ $b->id }}" data-name="{{ $b->name }}"
-                        data-photo="{{ $b->photo ? $row['image'] : '' }}">
-                  <i class="bi bi-pencil-square"></i> Edit
-                </button>
-                <form method="post" action="{{ route('admin.facilities.toggle', ['kind' => 'building', 'id' => $b->id]) }}" class="d-inline"
-                      data-confirm="{{ $b->active ? 'People will no longer be able to report problems in this building. Its old reports are kept.' : 'People will be able to report problems in this building again.' }}"
-                      data-confirm-yes="{{ $b->active ? 'Yes, disable it' : 'Yes, enable it' }}">
-                  @csrf
-                  <button type="submit" class="btn btn-sm {{ $b->active ? 'btn-switch-off' : 'btn-switch-on' }}">
-                    <i class="bi bi-{{ $b->active ? 'slash-circle' : 'check-circle' }}"></i> {{ $b->active ? 'Disable' : 'Enable' }}
-                  </button>
-                </form>
-                <form method="post" action="{{ route('admin.facilities.delete', ['kind' => 'building', 'id' => $b->id]) }}" class="d-inline"
-                      data-confirm="{{ $row['reports'] > 0 ? 'This building has ' . $row['reports'] . ' ' . ($row['reports'] === 1 ? 'report' : 'reports') . '. Are you sure you want to remove it? Its floors and rooms will be removed too. The old reports are kept, but this cannot be undone.' : 'This removes the building with all its floors and rooms. It cannot be undone.' }}"
-                      data-confirm-yes="Yes, remove it">
-                  @csrf
-                  <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Remove</button>
-                </form>
-              </td>
-            </tr>
-          @endforeach
-        </tbody>
-        <tfoot><tr>{!! $heads !!}</tr></tfoot>
-      </table>
-    </div>
-  </div>
+        $rows = [];
+        foreach ($buildings as $b) {
+            $rows[] = [
+                'b'       => $b,
+                'floors'  => count($floorsOf[$b->id] ?? []),
+                'rooms'   => $roomCount[$b->id] ?? 0,
+                'reports' => Report::where('building', $b->name)->count(),
+                'image'   => Campus::buildingImage($b->name, $b->photo),
+            ];
+        }
 
-  @include('partials.facility-history', ['history' => $history])
+        return view('admin.facilities', [
+            'rows'       => $rows,
+            'history'    => FacilityLog::recent('facility'),
+            'errorsList' => array_unique((array)session('facility_errors', [])),
+            'old'        => session('old_facility'),
+        ]);
+    }
 
-@endsection
+    /** One building: its floors and rooms */
+    public function show(int $id)
+    {
+        $b = Building::find($id);
+        if (!$b) {
+            return redirect()->route('admin.facilities')->with('flash', ['type' => 'warning', 'msg' => 'That building was not found.']);
+        }
+        $floors = Floor::where('building_id', $b->id)->orderBy('sort')->orderBy('id')->get();
+        $roomsOf = [];
+        $roomReports = [];
+        foreach ($floors as $f) {
+            $roomsOf[$f->id] = Room::where('floor_id', $f->id)->orderBy('sort')->orderBy('id')->get();
+        }
+        // how many reports each room / floor has had (decides whether it can be removed)
+        foreach (Report::where('building', $b->name)->get() as $r) {
+            $roomReports['f:' . $r->floor] = ($roomReports['f:' . $r->floor] ?? 0) + 1;
+            $roomReports['r:' . $r->floor . '|' . $r->room] = ($roomReports['r:' . $r->floor . '|' . $r->room] ?? 0) + 1;
+        }
 
-@section('modals')
-  @include('partials.facility-modal')
-@endsection
+        return view('admin.facility-building', [
+            'b'           => $b,
+            'floors'      => $floors,
+            'roomsOf'     => $roomsOf,
+            'roomReports' => $roomReports,
+            'image'       => Campus::buildingImage($b->name, $b->photo),
+            'errorsList'  => array_unique((array)session('facility_errors', [])),
+        ]);
+    }
 
-@push('head')
-  <link href="https://cdn.jsdelivr.net/npm/datatables.net-bs5@2.1.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
-@endpush
+    /** Add or edit a building, floor or room. kind = building | floor | room */
+    public function save(Request $request)
+    {
+        $kind   = (string)$request->input('kind');
+        $id     = (int)$request->input('id', 0);
+        $parent = (int)$request->input('parent_id', 0);
+        if (!isset(self::MAX[$kind])) {
+            return redirect()->route('admin.facilities');
+        }
+        $errors = [];
+        $max = self::MAX[$kind];
 
-@push('scripts')
-  <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/datatables.net@2.1.8/js/dataTables.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/datatables.net-bs5@2.1.8/js/dataTables.bootstrap5.min.js"></script>
-  <script src="{{ asset('js/fx-datatable.js') }}"></script>
-  <script src="{{ asset('js/facilities.js') }}"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', function () { window.fxDataTable(document.getElementById('facTable'), 'buildings', { columnDefs: [{ targets: -1, orderable: false, searchable: false }] }); });
-  </script>
-@endpush
+        // room names can be typed one per line when adding several at once
+        $raw = (string)$request->input('name', '');
+        $names = $kind === 'room' && !$id ? preg_split('/\R/u', $raw) : [$raw];
+        $names = array_values(array_filter(array_map(fn($n) => trim(preg_replace('/\s+/u', ' ', (string)$n)), $names), fn($n) => $n !== ''));
+        $names = array_values(array_intersect_key($names, array_unique(array_map('mb_strtolower', $names))));   // drop repeats, ignoring capital letters
+        if (!$names) {
+            $errors[] = 'Please type a name.';
+        }
+        foreach ($names as $n) {
+            if (mb_strlen($n) > $max) {
+                $errors[] = '"' . mb_substr($n, 0, 30) . '…" is too long (max ' . $max . ' characters).';
+            }
+        }
+
+        $back = route('admin.facilities');
+        $existing = null;
+        $buildingId = 0;
+
+        if ($kind === 'building') {
+            $existing = $id ? Building::find($id) : null;
+            if ($id && !$existing) {
+                $errors[] = 'That building was not found.';
+            }
+            foreach ($names as $n) {
+                foreach (Building::all() as $o) {
+                    if ((int)$o->id !== $id && mb_strtolower($o->name) === mb_strtolower($n)) {
+                        $errors[] = 'There is already a building called "' . $o->name . '".';
+                    }
+                }
+            }
+        } elseif ($kind === 'floor') {
+            $existing = $id ? Floor::find($id) : null;
+            $buildingId = $existing ? (int)$existing->building_id : $parent;
+            if (!Building::find($buildingId)) {
+                $errors[] = 'That building was not found.';
+            }
+            foreach ($names as $n) {
+                foreach (Floor::where('building_id', $buildingId)->get() as $o) {
+                    if ((int)$o->id !== $id && mb_strtolower($o->name) === mb_strtolower($n)) {
+                        $errors[] = 'This building already has a floor called "' . $o->name . '".';
+                    }
+                }
+            }
+            $back = route('admin.facilities.building', ['id' => $buildingId]);
+        } else {
+            $existing = $id ? Room::find($id) : null;
+            $floorId = $existing ? (int)$existing->floor_id : $parent;
+            $floor = Floor::find($floorId);
+            if (!$floor) {
+                $errors[] = 'That floor was not found.';
+            } else {
+                $buildingId = (int)$floor->building_id;
+                $back = route('admin.facilities.building', ['id' => $buildingId]);
+                foreach ($names as $n) {
+                    foreach (Room::where('floor_id', $floorId)->get() as $o) {
+                        if ((int)$o->id !== $id && mb_strtolower($o->name) === mb_strtolower($n)) {
+                            $errors[] = 'This floor already has a room called "' . $o->name . '".';
+                        }
+                    }
+                }
+            }
+        }
+        if ($id && !$existing && !$errors) {
+            $errors[] = 'That ' . self::LABEL[$kind] . ' was not found.';
+        }
+
+        $oldName = $existing ? (string) $existing->name : null;
+
+        // building photo (optional)
+        $photo = null;
+        if (!$errors && $kind === 'building' && $request->hasFile('photo')) {
+            $photo = Uploads::saveAvatar($request->file('photo'), $errors);
+        }
+
+        if ($errors) {
+            return redirect($back)->with('facility_errors', $errors);
+        }
+
+        $name = $names[0];
+        if ($kind === 'building') {
+            if ($existing) {
+                $this->renameInReports('building', $existing, $name);
+                $existing->name = $name;
+                if ($photo) {
+                    Uploads::deleteFile($existing->photo);
+                    $existing->photo = $photo;
+                } elseif ($request->boolean('remove_photo') && $existing->photo) {
+                    Uploads::deleteFile($existing->photo);
+                    $existing->photo = null;
+                }
+                $existing->save();
+                $msg = 'Building updated.';
+                $log = 'Edited building "' . $oldName . '"' . ($oldName !== $name ? ' (renamed to "' . $name . '")' : '') . ($photo ? ' (new photo)' : ($request->boolean('remove_photo') ? ' (photo removed)' : '')) . '.';
+            } else {
+                $sort = (int)(Building::all()->count() ? max(array_map(fn($x) => (int)$x->sort, Building::all()->all())) : 0) + 1;
+                Building::create(['name' => $name, 'photo' => $photo, 'active' => true, 'sort' => $sort]);
+                $msg = 'Building added. Now open it to add its floors and rooms.';
+                $log = 'Added building "' . $name . '".';
+            }
+        } elseif ($kind === 'floor') {
+            if ($existing) {
+                $this->renameInReports('floor', $existing, $name);
+                $existing->name = $name;
+                $existing->save();
+                $msg = 'Floor updated.';
+                $log = 'Edited floor "' . $oldName . '"' . ($oldName !== $name ? ' (renamed to "' . $name . '")' : '') . ' in ' . (Building::find($buildingId)->name ?? '') . '.';
+            } else {
+                $sort = (int)(Floor::where('building_id', $buildingId)->count() ? max(array_map(fn($x) => (int)$x->sort, Floor::where('building_id', $buildingId)->get()->all())) : 0) + 1;
+                Floor::create(['building_id' => $buildingId, 'name' => $name, 'active' => true, 'sort' => $sort]);
+                $msg = 'Floor added. Now add its rooms.';
+                $log = 'Added floor "' . $name . '" in ' . (Building::find($buildingId)->name ?? '') . '.';
+            }
+        } else {
+            if ($existing) {
+                $this->renameInReports('room', $existing, $name);
+                $existing->name = $name;
+                $existing->save();
+                $msg = 'Room updated.';
+                $log = 'Edited room "' . $oldName . '"' . ($oldName !== $name ? ' (renamed to "' . $name . '")' : '') . ' in ' . ($floor->name ?? '') . ', ' . (Building::find($buildingId)->name ?? '') . '.';
+            } else {
+                $sort = (int)(Room::where('floor_id', $floorId)->count() ? max(array_map(fn($x) => (int)$x->sort, Room::where('floor_id', $floorId)->get()->all())) : 0);
+                foreach ($names as $n) {
+                    Room::create(['floor_id' => $floorId, 'name' => $n, 'active' => true, 'sort' => ++$sort]);
+                }
+                $msg = count($names) > 1 ? count($names) . ' rooms added.' : 'Room added.';
+                $log = 'Added ' . (count($names) > 1 ? count($names) . ' rooms' : 'room') . ' ("' . implode('", "', $names) . '") in ' . ($floor->name ?? '') . ', ' . (Building::find($buildingId)->name ?? '') . '.';
+            }
+        }
+        Campus::forget();
+        FacilityLog::record('facility', $log ?? $msg);
+        return redirect($back)->with('flash', ['type' => 'success', 'msg' => $msg]);
+    }
+
+    /** Disable (hide from Report an Issue) or enable again */
+    public function toggle(Request $request, string $kind, int $id)
+    {
+        $m = $this->find($kind, $id);
+        if (!$m) {
+            return redirect()->route('admin.facilities')->with('flash', ['type' => 'warning', 'msg' => 'Not found.']);
+        }
+        $m->active = !$m->active;
+        $m->save();
+        Campus::forget();
+        $word = $m->active ? 'enabled' : 'disabled';
+        FacilityLog::record('facility', ucfirst($word) . ' ' . $this->label($kind, $m) . '.');
+        return redirect($this->backFor($kind, $m))->with('flash', ['type' => 'success',
+            'msg' => ucfirst(self::LABEL[$kind]) . ' ' . $word . '.' . ($m->active ? '' : ' People can no longer report problems there, but its old reports are kept.')]);
+    }
+
+    /** Remove for good: only when nothing was ever reported there */
+    public function delete(Request $request, string $kind, int $id)
+    {
+        $m = $this->find($kind, $id);
+        if (!$m) {
+            return redirect()->route('admin.facilities')->with('flash', ['type' => 'warning', 'msg' => 'Not found.']);
+        }
+        $back = $this->backFor($kind, $m);
+        $hadReports = $this->reportCount($kind, $m) > 0;
+        $logLabel = $this->label($kind, $m);   // the admin was asked to confirm; reports keep their own text copy of the place, so they stay
+        DB::transaction(function () use ($kind, $m) {
+            if ($kind === 'building') {
+                foreach (Floor::where('building_id', $m->id)->get() as $f) {
+                    $this->dropRooms((int)$f->id);
+                }
+                Floor::where('building_id', $m->id)->delete();
+                Uploads::deleteFile($m->photo);
+            } elseif ($kind === 'floor') {
+                $this->dropRooms((int)$m->id);
+            } else {
+                ConcernTypeRoom::where('room_id', $m->id)->delete();
+                ConcernItemRoom::where('room_id', $m->id)->delete();
+            }
+            $m->delete();
+        });
+        Campus::forget();
+        FacilityLog::record('facility', 'Removed ' . $logLabel . ($hadReports ? ' (it had reports; the old reports were kept)' : '') . '.');
+        return redirect($kind === 'building' ? route('admin.facilities') : $back)
+            ->with('flash', ['type' => 'success', 'msg' => ucfirst(self::LABEL[$kind]) . ' removed.' . ($hadReports ? ' Its old reports are kept.' : '')]);
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    /** Remove all rooms of a floor, and the room choices of concern types that pointed at them */
+    private function dropRooms(int $floorId): void
+    {
+        foreach (Room::where('floor_id', $floorId)->get() as $r) {
+            ConcernTypeRoom::where('room_id', $r->id)->delete();
+            ConcernItemRoom::where('room_id', $r->id)->delete();
+        }
+        Room::where('floor_id', $floorId)->delete();
+    }
+
+    private function find(string $kind, int $id)
+    {
+        return match ($kind) {
+            'building' => Building::find($id),
+            'floor'    => Floor::find($id),
+            'room'     => Room::find($id),
+            default    => null,
+        };
+    }
+
+    private function backFor(string $kind, $m): string
+    {
+        if ($kind === 'building') {
+            return route('admin.facilities');
+        }
+        $bid = $kind === 'floor' ? (int)$m->building_id : (int)(Floor::find($m->floor_id)->building_id ?? 0);
+        return route('admin.facilities.building', ['id' => $bid]);
+    }
+
+    /** Names of the building / floor / room a facility sits in */
+    /** Words for the change log: building "A" / floor "F" in A / room "R" (F, A) */
+    private function label(string $kind, $m): string
+    {
+        [$b, $f, $r] = $this->path($kind, $m);
+        return match ($kind) {
+            'building' => 'building "' . $b . '"',
+            'floor'    => 'floor "' . $f . '" in ' . $b,
+            default    => 'room "' . $r . '" (' . $f . ', ' . $b . ')',
+        };
+    }
+
+    private function path(string $kind, $m): array
+    {
+        if ($kind === 'building') {
+            return [$m->name, null, null];
+        }
+        if ($kind === 'floor') {
+            return [Building::find($m->building_id)->name ?? '', $m->name, null];
+        }
+        $f = Floor::find($m->floor_id);
+        return [Building::find($f->building_id ?? 0)->name ?? '', $f->name ?? '', $m->name];
+    }
+
+    private function reportCount(string $kind, $m): int
+    {
+        [$b, $f, $r] = $this->path($kind, $m);
+        $q = Report::where('building', $b);
+        if ($f !== null) {
+            $q = $q->where('floor', $f);
+        }
+        if ($r !== null) {
+            $q = $q->where('room', $r);
+        }
+        return $q->count();
+    }
+
+    /** Keep old reports pointing at the renamed place (their text copy of the name and location) */
+    private function renameInReports(string $kind, $m, string $newName): void
+    {
+        if ($m->name === $newName) {
+            return;
+        }
+        [$b, $f, $r] = $this->path($kind, $m);
+        $q = Report::where('building', $b);
+        if ($f !== null) {
+            $q = $q->where('floor', $f);
+        }
+        if ($r !== null) {
+            $q = $q->where('room', $r);
+        }
+        foreach ($q->get() as $rep) {
+            if ($kind === 'building') {
+                $rep->building = $newName;
+            } elseif ($kind === 'floor') {
+                $rep->floor = $newName;
+            } else {
+                $rep->room = $newName;
+            }
+            $rep->location = $rep->room . ', ' . $rep->floor . ', ' . $rep->building;
+            $rep->save();
+        }
+    }
+}
