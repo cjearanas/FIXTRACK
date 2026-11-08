@@ -62,13 +62,12 @@
               <i class="bi bi-{{ $f->active ? 'slash-circle' : 'check-circle' }}"></i> {{ $f->active ? 'Disable' : 'Enable' }}
             </button>
           </form>
-          @if ($fReports === 0)
-            <form method="post" action="{{ route('admin.facilities.delete', ['kind' => 'floor', 'id' => $f->id]) }}" class="d-inline"
-                  data-confirm="This removes the floor with all its rooms. It cannot be undone." data-confirm-yes="Yes, remove it">
-              @csrf
-              <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Remove</button>
-            </form>
-          @endif
+          <form method="post" action="{{ route('admin.facilities.delete', ['kind' => 'floor', 'id' => $f->id]) }}" class="d-inline"
+                data-confirm="{{ $fReports > 0 ? 'This floor has ' . $fReports . ' ' . ($fReports === 1 ? 'report' : 'reports') . '. Are you sure you want to remove it? Its rooms will be removed too. The old reports are kept, but this cannot be undone.' : 'This removes the floor with all its rooms. It cannot be undone.' }}"
+                data-confirm-yes="Yes, remove it">
+            @csrf
+            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Remove</button>
+          </form>
         </div>
       </div>
 
@@ -80,7 +79,6 @@
               <tr>
                 <td class="ps-3 {{ $r->active ? '' : 'text-body-secondary text-decoration-line-through' }}">{{ $r->name }}</td>
                 <td class="text-nowrap">
-                  @if ($rReports)<span class="badge text-bg-light border">{{ $rReports }} {{ $rReports === 1 ? 'report' : 'reports' }}</span>@endif
                   @if (!$r->active)<span class="badge text-bg-warning">Disabled</span>@endif
                 </td>
                 <td class="text-end text-nowrap pe-3">
@@ -94,13 +92,12 @@
                       <i class="bi bi-{{ $r->active ? 'slash-circle' : 'check-circle' }}"></i> {{ $r->active ? 'Disable' : 'Enable' }}
                     </button>
                   </form>
-                  @if ($rReports === 0)
-                    <form method="post" action="{{ route('admin.facilities.delete', ['kind' => 'room', 'id' => $r->id]) }}" class="d-inline"
-                          data-confirm="This removes the room. It cannot be undone." data-confirm-yes="Yes, remove it">
-                      @csrf
-                      <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Remove</button>
-                    </form>
-                  @endif
+                  <form method="post" action="{{ route('admin.facilities.delete', ['kind' => 'room', 'id' => $r->id]) }}" class="d-inline"
+                        data-confirm="{{ $rReports > 0 ? 'This room has ' . $rReports . ' ' . ($rReports === 1 ? 'report' : 'reports') . '. Are you sure you want to remove it? The old reports are kept, but this cannot be undone.' : 'This removes the room. It cannot be undone.' }}"
+                        data-confirm-yes="Yes, remove it">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Remove</button>
+                  </form>
                 </td>
               </tr>
             @empty

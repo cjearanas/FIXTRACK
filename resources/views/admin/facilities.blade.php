@@ -59,14 +59,12 @@
                     <i class="bi bi-{{ $b->active ? 'slash-circle' : 'check-circle' }}"></i> {{ $b->active ? 'Disable' : 'Enable' }}
                   </button>
                 </form>
-                @if ($row['reports'] === 0)
-                  <form method="post" action="{{ route('admin.facilities.delete', ['kind' => 'building', 'id' => $b->id]) }}" class="d-inline"
-                        data-confirm="This removes the building with all its floors and rooms. It cannot be undone."
-                        data-confirm-yes="Yes, remove it">
-                    @csrf
-                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Remove</button>
-                  </form>
-                @endif
+                <form method="post" action="{{ route('admin.facilities.delete', ['kind' => 'building', 'id' => $b->id]) }}" class="d-inline"
+                      data-confirm="{{ $row['reports'] > 0 ? 'This building has ' . $row['reports'] . ' ' . ($row['reports'] === 1 ? 'report' : 'reports') . '. Are you sure you want to remove it? Its floors and rooms will be removed too. The old reports are kept, but this cannot be undone.' : 'This removes the building with all its floors and rooms. It cannot be undone.' }}"
+                      data-confirm-yes="Yes, remove it">
+                  @csrf
+                  <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Remove</button>
+                </form>
               </td>
             </tr>
           @endforeach

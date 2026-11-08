@@ -252,10 +252,7 @@ class FacilityController extends Controller
             return redirect()->route('admin.facilities')->with('flash', ['type' => 'warning', 'msg' => 'Not found.']);
         }
         $back = $this->backFor($kind, $m);
-        if ($this->reportCount($kind, $m) > 0) {
-            return redirect($back)->with('flash', ['type' => 'warning',
-                'msg' => 'This ' . self::LABEL[$kind] . ' has reports, so it cannot be removed (that would break the history). Disable it instead.']);
-        }
+        $hadReports = $this->reportCount($kind, $m) > 0;   // the admin was asked to confirm; reports keep their own text copy of the place, so they stay
         DB::transaction(function () use ($kind, $m) {
             if ($kind === 'building') {
                 foreach (Floor::where('building_id', $m->id)->get() as $f) {
@@ -273,7 +270,7 @@ class FacilityController extends Controller
         });
         Campus::forget();
         return redirect($kind === 'building' ? route('admin.facilities') : $back)
-            ->with('flash', ['type' => 'success', 'msg' => ucfirst(self::LABEL[$kind]) . ' removed.']);
+            ->with('flash', ['type' => 'success', 'msg' => ucfirst(self::LABEL[$kind]) . ' removed.' . ($hadReports ? ' Its old reports are kept.' : '')]);
     }
 
     // ---------------------------------------------------------------- helpers
