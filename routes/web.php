@@ -58,8 +58,8 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/maintenance-log/export', [ReportController::class, 'exportCsv'])->name('log.export');
     });
 
-    // Facilities (buildings, floors, rooms): ICTC admin only
-    Route::middleware('role:accounts')->group(function () {
+    // Facilities (buildings, floors, rooms, concern types): both the ICTC and the GSO admin
+    Route::middleware('role:admin')->group(function () {
         Route::get('/admin/facilities', [FacilityController::class, 'index'])->name('admin.facilities');
         Route::get('/admin/facilities/concerns', [ConcernAdminController::class, 'index'])->name('admin.concerns');
         Route::post('/admin/facilities/concerns/save', [ConcernAdminController::class, 'save'])->name('admin.concerns.save');

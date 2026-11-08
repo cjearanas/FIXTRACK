@@ -11,8 +11,8 @@
                                  'active' => request()->routeIs('admin.accounts') && request()->route('type') === 'user'];
             $nav['acc-staff'] = ['href' => route('admin.accounts', ['type' => 'staff']), 'icon' => 'bi-person-gear', 'label' => 'Maintenance Staff',
                                  'active' => request()->routeIs('admin.accounts') && request()->route('type') === 'staff'];
-            $nav['facilities'] = ['href' => route('admin.facilities'), 'icon' => 'bi-buildings', 'label' => 'Facilities', 'active' => (request()->routeIs('admin.facilities*') || request()->routeIs('admin.concerns*'))];
         }
+        $nav['facilities'] = ['href' => route('admin.facilities'), 'icon' => 'bi-buildings', 'label' => 'Facilities', 'active' => (request()->routeIs('admin.facilities*') || request()->routeIs('admin.concerns*'))];   // both admins
     } elseif ($me->isStaff()) {
         $nav['log']      = ['href' => route('log'), 'icon' => 'bi-clipboard-check', 'label' => 'Maintenance Log',
                             'active' => request()->routeIs('log') && request()->query('view') !== 'assigned'];
