@@ -74,6 +74,8 @@
     </div>
   </div>
 
+  @include('partials.facility-history', ['history' => $history])
+
 @endsection
 
 @section('modals')

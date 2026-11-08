@@ -8,6 +8,7 @@ use App\Models\ConcernTypeRoom;
 use App\Models\Floor;
 use App\Models\Report;
 use App\Models\Room;
+use App\Services\FacilityLog;
 use App\Services\Uploads;
 use App\Support\Campus;
 use Illuminate\Http\Request;
@@ -59,6 +60,7 @@ class FacilityController extends Controller
 
         return view('admin.facilities', [
             'rows'       => $rows,
+            'history'    => FacilityLog::recent('facility'),
             'errorsList' => array_unique((array)session('facility_errors', [])),
             'old'        => session('old_facility'),
         ]);
@@ -89,6 +91,7 @@ class FacilityController extends Controller
             'roomsOf'     => $roomsOf,
             'roomReports' => $roomReports,
             'image'       => Campus::buildingImage($b->name, $b->photo),
+            'history'     => FacilityLog::recent('facility', 15, $b->name),
             'errorsList'  => array_unique((array)session('facility_errors', [])),
         ]);
     }
@@ -171,6 +174,8 @@ class FacilityController extends Controller
             $errors[] = 'That ' . self::LABEL[$kind] . ' was not found.';
         }
 
+        $oldName = $existing ? (string) $existing->name : null;
+
         // building photo (optional)
         $photo = null;
         if (!$errors && $kind === 'building' && $request->hasFile('photo')) {
@@ -195,10 +200,12 @@ class FacilityController extends Controller
                 }
                 $existing->save();
                 $msg = 'Building updated.';
+                $log = 'Edited building "' . $oldName . '"' . ($oldName !== $name ? ' (renamed to "' . $name . '")' : '') . ($photo ? ' (new photo)' : ($request->boolean('remove_photo') ? ' (photo removed)' : '')) . '.';
             } else {
                 $sort = (int)(Building::all()->count() ? max(array_map(fn($x) => (int)$x->sort, Building::all()->all())) : 0) + 1;
                 Building::create(['name' => $name, 'photo' => $photo, 'active' => true, 'sort' => $sort]);
                 $msg = 'Building added. Now open it to add its floors and rooms.';
+                $log = 'Added building "' . $name . '".';
             }
         } elseif ($kind === 'floor') {
             if ($existing) {
@@ -206,10 +213,12 @@ class FacilityController extends Controller
                 $existing->name = $name;
                 $existing->save();
                 $msg = 'Floor updated.';
+                $log = 'Edited floor "' . $oldName . '"' . ($oldName !== $name ? ' (renamed to "' . $name . '")' : '') . ' in ' . (Building::find($buildingId)->name ?? '') . '.';
             } else {
                 $sort = (int)(Floor::where('building_id', $buildingId)->count() ? max(array_map(fn($x) => (int)$x->sort, Floor::where('building_id', $buildingId)->get()->all())) : 0) + 1;
                 Floor::create(['building_id' => $buildingId, 'name' => $name, 'active' => true, 'sort' => $sort]);
                 $msg = 'Floor added. Now add its rooms.';
+                $log = 'Added floor "' . $name . '" in ' . (Building::find($buildingId)->name ?? '') . '.';
             }
         } else {
             if ($existing) {
@@ -217,15 +226,18 @@ class FacilityController extends Controller
                 $existing->name = $name;
                 $existing->save();
                 $msg = 'Room updated.';
+                $log = 'Edited room "' . $oldName . '"' . ($oldName !== $name ? ' (renamed to "' . $name . '")' : '') . ' in ' . ($floor->name ?? '') . ', ' . (Building::find($buildingId)->name ?? '') . '.';
             } else {
                 $sort = (int)(Room::where('floor_id', $floorId)->count() ? max(array_map(fn($x) => (int)$x->sort, Room::where('floor_id', $floorId)->get()->all())) : 0);
                 foreach ($names as $n) {
                     Room::create(['floor_id' => $floorId, 'name' => $n, 'active' => true, 'sort' => ++$sort]);
                 }
                 $msg = count($names) > 1 ? count($names) . ' rooms added.' : 'Room added.';
+                $log = 'Added ' . (count($names) > 1 ? count($names) . ' rooms' : 'room') . ' ("' . implode('", "', $names) . '") in ' . ($floor->name ?? '') . ', ' . (Building::find($buildingId)->name ?? '') . '.';
             }
         }
         Campus::forget();
+        FacilityLog::record('facility', $log ?? $msg);
         return redirect($back)->with('flash', ['type' => 'success', 'msg' => $msg]);
     }
 
@@ -240,6 +252,7 @@ class FacilityController extends Controller
         $m->save();
         Campus::forget();
         $word = $m->active ? 'enabled' : 'disabled';
+        FacilityLog::record('facility', ucfirst($word) . ' ' . $this->label($kind, $m) . '.');
         return redirect($this->backFor($kind, $m))->with('flash', ['type' => 'success',
             'msg' => ucfirst(self::LABEL[$kind]) . ' ' . $word . '.' . ($m->active ? '' : ' People can no longer report problems there, but its old reports are kept.')]);
     }
@@ -252,7 +265,8 @@ class FacilityController extends Controller
             return redirect()->route('admin.facilities')->with('flash', ['type' => 'warning', 'msg' => 'Not found.']);
         }
         $back = $this->backFor($kind, $m);
-        $hadReports = $this->reportCount($kind, $m) > 0;   // the admin was asked to confirm; reports keep their own text copy of the place, so they stay
+        $hadReports = $this->reportCount($kind, $m) > 0;
+        $logLabel = $this->label($kind, $m);   // the admin was asked to confirm; reports keep their own text copy of the place, so they stay
         DB::transaction(function () use ($kind, $m) {
             if ($kind === 'building') {
                 foreach (Floor::where('building_id', $m->id)->get() as $f) {
@@ -269,6 +283,7 @@ class FacilityController extends Controller
             $m->delete();
         });
         Campus::forget();
+        FacilityLog::record('facility', 'Removed ' . $logLabel . ($hadReports ? ' (it had reports; the old reports were kept)' : '') . '.');
         return redirect($kind === 'building' ? route('admin.facilities') : $back)
             ->with('flash', ['type' => 'success', 'msg' => ucfirst(self::LABEL[$kind]) . ' removed.' . ($hadReports ? ' Its old reports are kept.' : '')]);
     }
@@ -305,6 +320,17 @@ class FacilityController extends Controller
     }
 
     /** Names of the building / floor / room a facility sits in */
+    /** Words for the change log: building "A" / floor "F" in A / room "R" (F, A) */
+    private function label(string $kind, $m): string
+    {
+        [$b, $f, $r] = $this->path($kind, $m);
+        return match ($kind) {
+            'building' => 'building "' . $b . '"',
+            'floor'    => 'floor "' . $f . '" in ' . $b,
+            default    => 'room "' . $r . '" (' . $f . ', ' . $b . ')',
+        };
+    }
+
     private function path(string $kind, $m): array
     {
         if ($kind === 'building') {

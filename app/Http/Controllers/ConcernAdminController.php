@@ -10,6 +10,7 @@ use App\Models\ConcernTypeRoom;
 use App\Models\Floor;
 use App\Models\Room;
 use App\Models\Report;
+use App\Services\FacilityLog;
 use App\Support\Campus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -73,6 +74,7 @@ class ConcernAdminController extends Controller
 
         return view('admin.concerns', [
             'tree'          => $tree,
+            'history'       => FacilityLog::recent('concern'),
             'scopes'        => $scopes,
             'itemScopes'    => $itemScopes,
             'types'         => $types,
@@ -132,6 +134,7 @@ class ConcernAdminController extends Controller
                 return redirect($back)->with('facility_errors', $errors);
             }
             $name = $names[0];
+            $oldName = $existing ? (string) $existing->name : '';
             if ($existing) {
                 if ($name !== $existing->name) {
                     Report::where('type', $existing->name)->update(['type' => $name]);
@@ -143,10 +146,12 @@ class ConcernAdminController extends Controller
                 $existing->name = $name;
                 $existing->save();
                 $msg = 'Concern type updated.';
+                $log = 'Edited concern type "' . $oldName . '"' . ($oldName !== $name ? ' (renamed to "' . $name . '")' : '') . ' (handled by ' . $existing->department . ').';
             } else {
                 $sort = ConcernType::all()->count() ? max(array_map(fn($x) => (int)$x->sort, ConcernType::all()->all())) : 0;
                 ConcernType::create(['name' => $name, 'department' => $dept, 'active' => true, 'sort' => $sort + 1]);
                 $msg = 'Concern type added. Now add the items people can choose for it.';
+                $log = 'Added concern type "' . $name . '" (handled by ' . $dept . ').';
             }
         } else {
             $existing = $id ? ConcernItem::find($id) : null;
@@ -179,6 +184,7 @@ class ConcernAdminController extends Controller
                 $scope = 'all';
             }
             $roomIds = $scope === 'selected' ? $this->validRoomIds((array)$request->input('rooms', [])) : [];
+            $oldName = $existing ? (string) $existing->name : '';
             if ($existing) {
                 if ($names[0] !== $existing->name) {
                     Report::where('type', $type->name)->where('item', $existing->name)->update(['item' => $names[0]]);
@@ -188,6 +194,7 @@ class ConcernAdminController extends Controller
                 $existing->save();
                 $this->setItemRooms((int)$existing->id, $roomIds);
                 $msg = 'Item updated.';
+                $log = 'Edited item "' . $oldName . '"' . ($oldName !== $names[0] ? ' (renamed to "' . $names[0] . '")' : '') . ' of "' . $type->name . '".';
             } else {
                 $sort = ConcernItem::where('type_id', $type->id)->count() ? max(array_map(fn($x) => (int)$x->sort, ConcernItem::where('type_id', $type->id)->get()->all())) : 0;
                 foreach ($names as $n) {
@@ -196,9 +203,11 @@ class ConcernAdminController extends Controller
                     $this->setItemRooms((int)$row->id, $n === self::PROTECTED_ITEM ? [] : $roomIds);
                 }
                 $msg = count($names) > 1 ? count($names) . ' items added.' : 'Item added.';
+                $log = 'Added ' . (count($names) > 1 ? count($names) . ' items' : 'item') . ' ("' . implode('", "', $names) . '") to "' . $type->name . '".';
             }
         }
         Campus::forget();
+        FacilityLog::record('concern', $log ?? $msg);
         return redirect($back)->with('flash', ['type' => 'success', 'msg' => $msg]);
     }
 
@@ -261,6 +270,7 @@ class ConcernAdminController extends Controller
         Campus::forget();
         $msg = $scope === 'all' ? '"' . $type->name . '" is offered in all rooms that fit.'
             : '"' . $type->name . '" is now only offered in the ' . count($ids) . ' room' . (count($ids) === 1 ? '' : 's') . ' you chose.';
+        FacilityLog::record('concern', 'Changed where concern type "' . $type->name . '" is offered. ' . $msg);
         return redirect($back)->with('flash', ['type' => 'success', 'msg' => $msg]);
     }
 
@@ -277,6 +287,7 @@ class ConcernAdminController extends Controller
         $m->active = !$m->active;
         $m->save();
         Campus::forget();
+        FacilityLog::record('concern', ($m->active ? 'Switched on ' : 'Switched off ') . ($kind === 'type' ? 'concern type "' . $m->name . '"' : 'item "' . $m->name . '" of "' . (ConcernType::find($m->type_id)->name ?? '') . '"') . '.');
         return redirect()->route('admin.concerns')->with('flash', ['type' => 'success',
             'msg' => ($kind === 'type' ? 'Concern type ' : 'Item ') . ($m->active ? 'switched on.' : 'switched off. Old reports are kept.')]);
     }
@@ -289,6 +300,7 @@ class ConcernAdminController extends Controller
         if (!$m) {
             return redirect($back)->with('flash', ['type' => 'warning', 'msg' => 'Not found.']);
         }
+        $logLabel = $kind === 'type' ? 'concern type "' . $m->name . '"' : 'item "' . $m->name . '" of "' . (ConcernType::find($m->type_id)->name ?? '') . '"';
         if ($kind === 'type') {
             if (in_array($m->name, Campus::BUILTIN_TYPES, true)) {
                 return redirect($back)->with('flash', ['type' => 'warning', 'msg' => 'Standard concern types cannot be removed. Switch it off instead.']);
@@ -316,6 +328,7 @@ class ConcernAdminController extends Controller
             $m->delete();
         }
         Campus::forget();
+        FacilityLog::record('concern', 'Removed ' . $logLabel . '.');
         return redirect($back)->with('flash', ['type' => 'success', 'msg' => ($kind === 'type' ? 'Concern type' : 'Item') . ' removed.']);
     }
 }
