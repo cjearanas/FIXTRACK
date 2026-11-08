@@ -17,6 +17,19 @@
     .rp-sum { display: flex; gap: .75rem; margin: 1rem 0; }
     .rp-sum div { flex: 1; border: 1px solid #cfd6df; border-radius: 4px; padding: .4rem .6rem; text-align: center; }
     .rp-sum b { display: block; font-size: 1.35rem; line-height: 1.2; }
+    .rp-sum div.rate b { color: #1f6f43; }
+    .bars { margin-bottom: .5rem; }
+    .bar-row { display: flex; align-items: center; gap: .5rem; margin: .18rem 0; font-size: 12px; break-inside: avoid; }
+    .bar-row .lbl { width: 170px; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-row .lbl small { color: #5b6b80; }
+    .bar-row .track { flex: 1; background: #eef1f5; height: 14px; border-radius: 3px; }
+    .bar-row .fill { height: 100%; background: #1c4aa0; border-radius: 3px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .bar-row .fill.top { background: #e8730c; }
+    .bar-row .fill.ok { background: #1f8a4c; }
+    .bar-row .num { width: 64px; flex: none; text-align: right; font-weight: 600; }
+    .an-cols2 { display: flex; gap: 1.5rem; }
+    .an-cols2 > div { flex: 1; min-width: 0; }
+    h3.rp-h3 { font-size: .9rem; font-weight: 700; margin: .9rem 0 .35rem; }
     table.rp { width: 100%; border-collapse: collapse; font-size: 12px; }
     table.rp th, table.rp td { border: 1px solid #aab3bf; padding: .3rem .45rem; vertical-align: top; }
     table.rp thead th { background: #eef1f5; text-align: left; }
@@ -72,7 +85,57 @@
     <div><b>{{ $counts['Under Review'] }}</b>Under Review</div>
     <div><b>{{ $counts['In Progress'] }}</b>In Progress</div>
     <div><b>{{ $counts['Resolved'] }}</b>Resolved</div>
+    <div class="rate"><b>{{ $completion }}%</b>Completion rate</div>
   </div>
+
+  <h2 class="rp-h">Analytics</h2>
+  @if ($reports->count() > 0)
+    @php $dMax = max(1, max(array_column($daily, 'n') ?: [1])); @endphp
+    <h3 class="rp-h3">Concerns per {{ $byMonth ? 'month' : 'day' }}</h3>
+    <div class="bars">
+      @foreach ($daily as $d)
+        <div class="bar-row"><span class="lbl">{{ $d['label'] }}</span><span class="track"><span class="fill {{ $d['n'] === $dMax ? 'top' : '' }}" style="display:block;width: {{ round($d['n'] / $dMax * 100) }}%"></span></span><span class="num">{{ $d['n'] }}</span></div>
+      @endforeach
+    </div>
+
+    <div class="an-cols2">
+      @foreach ([['Most reported rooms', $topRooms], ['Most reported items', $topItems], ['Concern types', $topTypes]] as [$title, $list])
+        @php $mx = max(1, $list ? $list[0]['n'] : 1); @endphp
+        <div>
+          <h3 class="rp-h3">{{ $title }}</h3>
+          @foreach ($list as $row)
+            <div class="bar-row" style="flex-wrap:wrap;gap:.1rem .5rem">
+              <span class="lbl" style="width:100%">{{ $row['label'] }} <small>{{ $row['sub'] }}</small></span>
+              <span class="track"><span class="fill {{ $row['n'] === $mx ? 'top' : '' }}" style="display:block;width: {{ round($row['n'] / $mx * 100) }}%"></span></span><span class="num" style="width:34px">{{ $row['n'] }}</span>
+            </div>
+          @endforeach
+        </div>
+      @endforeach
+    </div>
+  @else
+    <p class="text-secondary">No reports match these filters.</p>
+  @endif
+
+  <h2 class="rp-h">Maintenance staff performance</h2>
+  @if (count($staffRows) > 0)
+    <p class="text-secondary mb-2">Completion rate = tasks completed (Resolved) divided by tasks assigned, among the reports in this printout. Overall: {{ $doneTotal }} of {{ array_sum(array_column($staffRows, 'assigned')) }} assigned tasks completed ({{ $staffCompletion }}%).</p>
+    <table class="rp">
+      <thead><tr><th>Staff member</th><th>Tasks assigned</th><th>Tasks completed</th><th>Still open</th><th>Completion rate</th></tr></thead>
+      <tbody>
+        @foreach ($staffRows as $sr)
+          <tr>
+            <td>{{ $sr['name'] }}</td>
+            <td>{{ $sr['assigned'] }}</td>
+            <td>{{ $sr['done'] }}</td>
+            <td>{{ $sr['open'] }}</td>
+            <td style="min-width:150px"><div class="bar-row" style="margin:0"><span class="track"><span class="fill ok" style="display:block;width: {{ $sr['rate'] }}%"></span></span><span class="num" style="width:40px">{{ $sr['rate'] }}%</span></div></td>
+          </tr>
+        @endforeach
+      </tbody>
+    </table>
+  @else
+    <p class="text-secondary">No maintenance staff member is assigned to the reports in this printout.</p>
+  @endif
 
   <h2 class="rp-h">Reports</h2>
   <table class="rp">

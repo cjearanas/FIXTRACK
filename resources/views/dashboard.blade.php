@@ -81,9 +81,10 @@
       </div>
 
       <div class="col-6 col-md-3">
-        <a href="{{ route('log') }}" class="{{ $boxBase }} dashboard-box-sm text-bg-dark">
-          <i class="bi bi-clipboard-check fs-2"></i>
-          Maintenance Log
+        <a href="{{ route('log', ['view' => 'assigned']) }}" class="{{ $boxBase }} dashboard-box-sm text-bg-primary">
+          <span class="position-absolute top-0 end-0 m-2 small">{{ \App\Services\ReportService::countActiveTasks($me) }}</span>
+          <i class="bi bi-tools fs-2"></i>
+          Assigned Task
         </a>
       </div>
 
@@ -96,10 +97,9 @@
       </div>
 
       <div class="col-6 col-md-3">
-        <a href="{{ route('log', ['view' => 'assigned']) }}" class="{{ $boxBase }} dashboard-box-sm text-bg-primary">
-          <span class="position-absolute top-0 end-0 m-2 small">{{ \App\Services\ReportService::countActiveTasks($me) }}</span>
-          <i class="bi bi-tools fs-2"></i>
-          Assigned Task
+        <a href="{{ route('log') }}" class="{{ $boxBase }} dashboard-box-sm text-bg-dark">
+          <i class="bi bi-clipboard-check fs-2"></i>
+          Maintenance Log
         </a>
       </div>
 

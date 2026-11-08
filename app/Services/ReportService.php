@@ -320,8 +320,7 @@ class ReportService
                     $r->request_from = null;
                     if ($r->status === 'Under Review') {
                         $r->status = 'In Progress';
-                        $alerts[] = [$r->reporters ?? [], 'Your report ' . $code . ' (' . $type . ' at ' . $where . ') is now In Progress. '
-                                     . $person->personName() . ' is working on it.', 'tools'];
+                        $alerts[] = [$r->reporters ?? [], 'Your report ' . $code . ' (' . $type . ' at ' . $where . ') is now In Progress.', 'tools'];
                     }
                     $r->save();
                     $msg = 'Request approved. ' . $code . ' is now assigned to ' . $person->personName() . '.';
@@ -473,9 +472,7 @@ class ReportService
             }
         }
         if ($after && $before !== 'In Progress' && $after->status === 'In Progress') {
-            $who = $after->assigned_to ? self::nameOf((int)$after->assigned_to) : '';
-            Notifier::send($after->reporters ?? [], 'Your report ' . $code . ' (' . $type . ' at ' . $after->location . ') is now In Progress.'
-                . ($who !== '' ? ' ' . $who . ' is working on it.' : ''), $code, 'tools');
+            Notifier::send($after->reporters ?? [], 'Your report ' . $code . ' (' . $type . ' at ' . $after->location . ') is now In Progress.', $code, 'tools');
         }
         if ($assignee !== $prev) {
             if ($assignee !== null) {
@@ -530,7 +527,7 @@ class ReportService
         $line = '';
         $icon = 'bi-person-gear';
         if ($assignedId !== null) {
-            $line = 'Assigned to ' . ($mine ? 'you' : ($assignee ? $assignee->fullName() : 'unknown'));
+            $line = ($admin || $staff) ? 'Assigned to ' . ($mine ? 'you' : ($assignee ? $assignee->fullName() : 'unknown')) : '';
         } elseif ($reqId !== null) {
             $icon = 'bi-hourglass-split';
             if ($admin) {
@@ -587,7 +584,7 @@ class ReportService
             'files'          => $files,
             'reporters'      => $reporters,
             'viewer'         => $admin ? 'admin' : ($staff ? 'staff' : 'user'),
-            'assigned'       => $mine ? 'You' : ($assignee ? $assignee->fullName() : ''),
+            'assigned'       => ($admin || $staff) ? ($mine ? 'You' : ($assignee ? $assignee->fullName() : '')) : '',   // reporters never see who the task is assigned to
             'assignedId'     => (int)$assignedId,
             'assignState'    => $assignedId ? 'accepted' : '',
             'mine'           => $mine,

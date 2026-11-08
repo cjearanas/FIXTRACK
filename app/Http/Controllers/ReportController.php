@@ -90,7 +90,57 @@ class ReportController extends Controller
             $assignees[$r->code] = $this->assigneeName($r);
         }
 
+        // ---- analytics for the printed report (built from the reports that are on the page) ----
+        $total  = $reports->count();
+        $pct    = fn(int $a, int $b) => $b > 0 ? (int) round($a / $b * 100) : 0;
+        $byMonth = $reports->count() && $reports->min('filed_on') && \Carbon\Carbon::parse($reports->min('filed_on'))->diffInDays(\Carbon\Carbon::parse($reports->max('filed_on'))) > 45;
+        $daily = [];
+        foreach ($reports as $r) {
+            if (!$r->filed_on) { continue; }
+            $d = \Carbon\Carbon::parse($r->filed_on);
+            $k = $byMonth ? $d->format('Y-m') : $d->format('Y-m-d');
+            $daily[$k] = ['label' => $byMonth ? $d->format('M Y') : $d->format('M j'), 'n' => ($daily[$k]['n'] ?? 0) + 1];
+        }
+        ksort($daily);
+        $rank = function (callable $key, callable $label, callable $sub) use ($reports) {
+            $l = [];
+            foreach ($reports as $r) {
+                $k = $key($r);
+                $l[$k] ??= ['label' => $label($r), 'sub' => $sub($r), 'n' => 0];
+                $l[$k]['n']++;
+            }
+            usort($l, fn($a, $b) => $b['n'] <=> $a['n']);
+            return array_slice($l, 0, 5);
+        };
+        $topRooms = $rank(fn($r) => $r->building . '|' . $r->room, fn($r) => $r->room, fn($r) => $r->building);
+        $topItems = $rank(fn($r) => $r->type . '|' . $r->item, fn($r) => trim((string) $r->item) !== '' ? $r->item : $r->type, fn($r) => $r->type);
+        $topTypes = $rank(fn($r) => (string) $r->type, fn($r) => (string) $r->type, fn($r) => \App\Support\Campus::department((string) $r->type));
+
+        // completion rate and tasks completed for every maintenance staff member who holds a report here
+        $staffRows = [];
+        foreach ($reports as $r) {
+            if (!$r->assigned_to) { continue; }
+            $id = (int) $r->assigned_to;
+            $staffRows[$id] ??= ['name' => $this->assigneeName($r) ?: 'Unknown', 'assigned' => 0, 'done' => 0, 'open' => 0];
+            $staffRows[$id]['assigned']++;
+            $r->status === 'Resolved' ? $staffRows[$id]['done']++ : $staffRows[$id]['open']++;
+        }
+        foreach ($staffRows as &$sr) { $sr['rate'] = $pct($sr['done'], $sr['assigned']); }
+        unset($sr);
+        usort($staffRows, fn($a, $b) => [$b['done'], $b['rate']] <=> [$a['done'], $a['rate']]);
+        $assignedTotal = array_sum(array_column($staffRows, 'assigned'));
+        $doneTotal     = array_sum(array_column($staffRows, 'done'));
+
         return view('log.print', [
+            'daily'     => array_values($daily),
+            'byMonth'   => $byMonth,
+            'topRooms'  => $topRooms,
+            'topItems'  => $topItems,
+            'topTypes'  => $topTypes,
+            'staffRows' => $staffRows,
+            'completion' => $pct((int) ($counts['Resolved'] ?? 0), $total),
+            'staffCompletion' => $pct($doneTotal, $assignedTotal),
+            'doneTotal' => $doneTotal,
             'me'        => $me,
             'office'    => $me->adminOffice() ?: 'All offices',
             'reports'   => $reports,
