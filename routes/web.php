@@ -37,9 +37,11 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/account/avatar/remove', [AccountController::class, 'avatarRemove'])->name('account.avatar.remove');
     Route::post('/account/password', [AccountController::class, 'password'])->name('account.password');
 
-    // how-to guide for students, faculty and maintenance staff
-    Route::get('/tutorial', fn () => view('tutorial', ['role' => auth()->user()->isStaff() ? 'staff' : 'user']))
-        ->middleware('role:user,staff')->name('tutorial');
+    // the welcome tour is shown once per account; this remembers that it was shown (the tour itself is in public/js/fx-tour.js)
+    Route::post('/tutorial/done', function () {
+        \App\Services\TutorialState::markSeen(auth()->user());
+        return response()->json(['ok' => true]);
+    })->middleware('role:user,staff')->name('tutorial.done');
 
     // students and faculty file reports
     Route::middleware('role:user')->group(function () {

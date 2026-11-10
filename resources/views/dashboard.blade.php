@@ -28,7 +28,7 @@
 
       {{-- smaller tiles so four fit in one row; the GSO admin has no User / Maintenance Staff tiles --}}
       <div class="col-6 col-md-3">
-        <a href="{{ route('log') }}" class="{{ $boxBase }} dashboard-box-sm text-bg-dark">
+        <a href="{{ route('log') }}" data-tour="log" class="{{ $boxBase }} dashboard-box-sm text-bg-dark">
           <i class="bi bi-clipboard-check fs-2"></i>
           Maintenance Log
         </a>
@@ -80,7 +80,7 @@
       </div>
 
       <div class="col-6 col-md-3">
-        <a href="{{ route('log', ['view' => 'assigned']) }}" class="{{ $boxBase }} dashboard-box-sm text-bg-primary">
+        <a href="{{ route('log', ['view' => 'assigned']) }}" data-tour="assigned" class="{{ $boxBase }} dashboard-box-sm text-bg-primary">
           <span class="position-absolute top-0 end-0 m-2 small">{{ \App\Services\ReportService::countActiveTasks($me) }}</span>
           <i class="bi bi-tools fs-2"></i>
           Assigned Task
@@ -88,7 +88,7 @@
       </div>
 
       <div class="col-6 col-md-3">
-        <a href="{{ route('log', ['q' => 'unassigned']) }}" class="{{ $boxBase }} dashboard-box-sm text-bg-secondary">
+        <a href="{{ route('log', ['q' => 'unassigned']) }}" data-tour="available" class="{{ $boxBase }} dashboard-box-sm text-bg-secondary">
           <span class="position-absolute top-0 end-0 m-2 small">{{ \App\Services\ReportService::countAvailable($me) }}</span>
           <i class="bi bi-person-plus fs-2"></i>
           Available Tasks
@@ -96,16 +96,9 @@
       </div>
 
       <div class="col-6 col-md-3">
-        <a href="{{ route('log') }}" class="{{ $boxBase }} dashboard-box-sm text-bg-dark">
+        <a href="{{ route('log') }}" data-tour="log" class="{{ $boxBase }} dashboard-box-sm text-bg-dark">
           <i class="bi bi-clipboard-check fs-2"></i>
           Maintenance Log
-        </a>
-      </div>
-
-      <div class="col-6 col-md-3">
-        <a href="{{ route('tutorial') }}" class="{{ $boxBase }} dashboard-box-sm bg-info text-white">
-          <i class="bi bi-journal-bookmark fs-2"></i>
-          Tutorial
         </a>
       </div>
 
@@ -127,23 +120,16 @@
       </div>
 
       <div class="col-6 col-md-3">
-        <a href="{{ route('report.create') }}" class="{{ $boxBase }} dashboard-box-sm text-bg-danger">
+        <a href="{{ route('report.create') }}" data-tour="report" class="{{ $boxBase }} dashboard-box-sm text-bg-danger">
           <i class="bi bi-exclamation-triangle fs-2"></i>
           Report an Issue
         </a>
       </div>
 
       <div class="col-6 col-md-3">
-        <a href="{{ route('log') }}" class="{{ $boxBase }} dashboard-box-sm text-bg-dark">
+        <a href="{{ route('log') }}" data-tour="log" class="{{ $boxBase }} dashboard-box-sm text-bg-dark">
           <i class="bi bi-clipboard-check fs-2"></i>
           Maintenance Log
-        </a>
-      </div>
-
-      <div class="col-6 col-md-3">
-        <a href="{{ route('tutorial') }}" class="{{ $boxBase }} dashboard-box-sm bg-info text-white">
-          <i class="bi bi-journal-bookmark fs-2"></i>
-          Tutorial
         </a>
       </div>
 
@@ -160,3 +146,19 @@
 @section('modals')
   @include('partials.report-modal')
 @endsection
+
+@unless ($me->isAdmin())
+  @push('scripts')
+    <script>
+      window.FX_TOUR = {
+        role: @json($me->isStaff() ? 'staff' : 'user'),
+        auto: @json(! \App\Services\TutorialState::seen($me)),
+        replay: @json(request()->query('tour') === '1'),
+        doneUrl: @json(route('tutorial.done')),
+        csrf: @json(csrf_token()),
+        dashboard: @json(route('dashboard'))
+      };
+    </script>
+    <script src="{{ asset('js/fx-tour.js') }}?v={{ @filemtime(public_path('js/fx-tour.js')) }}"></script>
+  @endpush
+@endunless

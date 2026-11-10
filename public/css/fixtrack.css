@@ -375,3 +375,28 @@ body.login-page { background: linear-gradient(135deg, var(--pcu-navy) 0%, var(--
 /* tutorial page */
 .tut-step { overflow: hidden; }
 .tut-art { display: block; width: 100%; height: auto; background: #e8ecf3; border-bottom: 1px solid #d5dbe6; }
+
+/* welcome tour (public/js/fx-tour.js) */
+.fxt-block { position: fixed; inset: 0; z-index: 2000; background: transparent; }
+.fxt-hole { position: fixed; z-index: 2001; border-radius: 10px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(10, 20, 40, .74), 0 0 0 3px #f59f00; transition: left .25s, top .25s, width .25s, height .25s; }
+.fxt-hole.fxt-none { box-shadow: 0 0 0 9999px rgba(10, 20, 40, .74); border-radius: 0; }
+.fxt-card { box-sizing: border-box; position: fixed; z-index: 2002; width: min(360px, calc(100vw - 24px)); background: #fff; color: #1d2733; border-radius: 14px; padding: 1rem 1.1rem .9rem; box-shadow: 0 12px 40px rgba(0, 0, 0, .35); }
+.fxt-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: .35rem; }
+.fxt-count { font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #6b7686; }
+.fxt-lang { display: inline-flex; border: 1px solid #c9d1de; border-radius: 999px; overflow: hidden; }
+.fxt-lang button { border: 0; background: #fff; font-size: .68rem; font-weight: 700; padding: .1rem .55rem; color: #4a5568; }
+.fxt-lang button.on { background: #1c4aa0; color: #fff; }
+.fxt-title { font-size: 1.1rem; font-weight: 700; margin: 0 0 .3rem; color: #14233c; }
+.fxt-text { font-size: .9rem; line-height: 1.45; margin: 0 0 .7rem; color: #3b4658; }
+.fxt-dots { display: flex; gap: 5px; justify-content: center; margin-bottom: .75rem; }
+.fxt-dots i { width: 7px; height: 7px; border-radius: 50%; background: #d3d9e3; }
+.fxt-dots i.on { width: 20px; border-radius: 4px; background: #1c4aa0; }
+.fxt-btns { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.fxt-btns > span { display: inline-flex; gap: .4rem; }
+.fxt-btns button { border-radius: 8px; font-size: .85rem; font-weight: 600; padding: .4rem .95rem; border: 1px solid transparent; }
+.fxt-next { background: #1c4aa0; color: #fff; }
+.fxt-next:hover { background: #163b82; }
+.fxt-back { background: #fff; color: #1c4aa0; border-color: #1c4aa0 !important; }
+.fxt-skip { background: transparent; color: #6b7686; padding-left: 0 !important; }
+.fxt-skip:hover { color: #1d2733; text-decoration: underline; }
+body.fxt-on { overflow-x: hidden; }
