@@ -15,7 +15,7 @@
   };
 
   var T = {
-    user: [
+    user: { dashboard: [
       { sel: null,
         t: { en: 'Welcome to FixTrack!', fil: 'Maligayang pagdating sa FixTrack!' },
         x: { en: 'Report a broken or damaged facility on campus and follow it until it is fixed. This short tour shows you around.',
@@ -44,8 +44,50 @@
         t: { en: 'You are all set!', fil: 'Handa ka na!' },
         x: { en: 'Tap Report an Issue whenever something on campus needs fixing.',
              fil: 'Pindutin ang Report an Issue tuwing may kailangang ayusin sa campus.' } }
-    ],
-    staff: [
+    ], report: [
+      { sel: '#wizHead',
+        t: { en: 'Three easy steps', fil: 'Tatlong madaling hakbang' },
+        x: { en: 'A report has three steps: the building, the floor and room, then the details of the problem. The bar shows where you are.',
+             fil: 'May tatlong hakbang ang report: ang gusali, ang palapag at kuwarto, at ang detalye ng problema. Ipinapakita ng bar kung nasaan ka.' } },
+      { sel: '.wiz-step[data-step="1"]',
+        t: { en: 'Step 1: Choose the building', fil: 'Hakbang 1: Piliin ang gusali' },
+        x: { en: 'Tap the building where the problem is.',
+             fil: 'Pindutin ang gusali kung nasaan ang problema.' } },
+      { sel: '#nextBtn',
+        t: { en: 'Next and Previous', fil: 'Next at Previous' },
+        x: { en: 'Press Next to continue. You can go back with Previous to change your answer.',
+             fil: 'Pindutin ang Next para magpatuloy. Maaari kang bumalik gamit ang Previous para baguhin ang sagot mo.' } },
+      { sel: null,
+        t: { en: 'Step 2: Floor and room', fil: 'Hakbang 2: Palapag at kuwarto' },
+        x: { en: 'Choose the floor, then the room where the problem is.',
+             fil: 'Piliin ang palapag, at pagkatapos ang kuwarto kung nasaan ang problema.' } },
+      { sel: null,
+        t: { en: 'Step 3: Tell us the problem', fil: 'Hakbang 3: Sabihin ang problema' },
+        x: { en: 'Choose the Concern Type and the Item (or Other and type it). Describe Your Concern is required. Add at least one photo or video, then press Submit Report.',
+             fil: 'Piliin ang Concern Type at ang Item (o Other at i-type ito). Kailangang sagutan ang Describe Your Concern. Magdagdag ng kahit isang larawan o video, tapos pindutin ang Submit Report.' } },
+      { sel: null,
+        t: { en: 'After you submit', fil: 'Pagkatapos mag-submit' },
+        x: { en: 'You get a notification when the status changes. Follow your report in the Maintenance Log.',
+             fil: 'Makakatanggap ka ng notification kapag nagbago ang status. Subaybayan ang report mo sa Maintenance Log.' } }
+    ], log: [
+      { sel: '[data-tour="log-head"]',
+        t: { en: 'Your reports', fil: 'Mga report mo' },
+        x: { en: 'This is the list of every report you have filed and where it stands.',
+             fil: 'Ito ang listahan ng lahat ng report na ginawa mo at kung nasaan na ang mga ito.' } },
+      { sel: '[data-tour="log-tabs"]',
+        t: { en: 'Filter by status', fil: 'I-filter ayon sa status' },
+        x: { en: 'Use the tabs to see only Under Review, In Progress or Resolved reports.',
+             fil: 'Gamitin ang mga tab para makita lamang ang mga report na Under Review, In Progress o Resolved.' } },
+      { sel: '[data-tour="log-table"]',
+        t: { en: 'Open a report', fil: 'Buksan ang report' },
+        x: { en: 'Click any row to see its photos, details and history. You can also search and sort the table.',
+             fil: 'I-click ang kahit anong hanay para makita ang mga larawan, detalye at kasaysayan nito. Maaari ka ring mag-search at mag-sort sa talaan.' } },
+      { sel: null,
+        t: { en: 'What the statuses mean', fil: 'Ibig sabihin ng mga status' },
+        x: { en: 'Under Review: received, waiting for the admin. In Progress: maintenance is working on it. Resolved: done and confirmed.',
+             fil: 'Under Review: natanggap na, hinihintay ang admin. In Progress: ginagawa na ng maintenance. Resolved: tapos na at kumpirmado.' } }
+    ] },
+    staff: { dashboard: [
       { sel: null,
         t: { en: 'Welcome to FixTrack!', fil: 'Maligayang pagdating sa FixTrack!' },
         x: { en: 'Here you pick up repair tasks and report when the work is done. This short tour shows you around.',
@@ -74,10 +116,28 @@
         t: { en: 'You are all set!', fil: 'Handa ka na!' },
         x: { en: 'Open Available Tasks to find your first job.',
              fil: 'Buksan ang Available Tasks para maghanap ng una mong gawain.' } }
-    ]
+    ], log: [
+      { sel: '[data-tour="log-head"]',
+        t: { en: 'Maintenance Log', fil: 'Maintenance Log' },
+        x: { en: 'The reports for your office. The Assigned Task view shows only the tasks that are yours.',
+             fil: 'Ang mga report para sa opisina mo. Ipinapakita ng Assigned Task ang mga gawaing sa iyo lamang.' } },
+      { sel: '[data-tour="log-tabs"]',
+        t: { en: 'Filter by status', fil: 'I-filter ayon sa status' },
+        x: { en: 'Use the tabs to see only Under Review, In Progress or Resolved reports.',
+             fil: 'Gamitin ang mga tab para makita lamang ang mga report na Under Review, In Progress o Resolved.' } },
+      { sel: '[data-tour="log-table"]',
+        t: { en: 'Open a report', fil: 'Buksan ang report' },
+        x: { en: 'Click a row to see the photos and details. If nobody has taken it yet, press Take this task. The admin approves your request.',
+             fil: 'I-click ang hanay para makita ang mga larawan at detalye. Kung wala pang kumukuha, pindutin ang Take this task. Aaprubahan ng admin ang hiling mo.' } },
+      { sel: null,
+        t: { en: 'Finishing a task', fil: 'Pagtatapos ng gawain' },
+        x: { en: 'When the work is done, open your task and press Mark as resolved. Add remarks and a photo or video of the finished work.',
+             fil: 'Kapag tapos na ang trabaho, buksan ang gawain at pindutin ang Mark as resolved. Magdagdag ng remarks at larawan o video ng natapos na trabaho.' } }
+    ] }
   };
 
-  var steps = T[cfg.role] || T.user;
+  var steps = (T[cfg.role] || T.user)[cfg.page];
+  if (!steps) { return; }
   var i = 0, els = null, marked = false;
 
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (html != null) { e.innerHTML = html; } return e; }
@@ -86,7 +146,7 @@
     if (marked || !cfg.auto) { return; }
     marked = true;
     try {
-      fetch(cfg.doneUrl, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-TOKEN': cfg.csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+      fetch(cfg.doneUrl, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-TOKEN': cfg.csrf, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'page=' + encodeURIComponent(cfg.page) });
     } catch (e) {}
   }
 
@@ -188,11 +248,20 @@
   window.FxTour = { start: start };
 
   document.addEventListener('DOMContentLoaded', function () {
+    // account menu → "Repeat tutorial": replay the demo of the page you are on
+    var rep = document.getElementById('repeatTour');
+    if (rep) {
+      rep.addEventListener('click', function (e) {
+        e.preventDefault();
+        try { var tg = document.getElementById('acctMenu'); var dd = window.bootstrap && bootstrap.Dropdown.getInstance(tg); if (dd) { dd.hide(); } } catch (x) {}
+        start();
+      });
+    }
     if (cfg.replay) {
-      try { history.replaceState(null, '', cfg.dashboard); } catch (e) {}
-      start();
+      try { history.replaceState(null, '', location.pathname); } catch (e) {}
+      setTimeout(start, 300);
     } else if (cfg.auto) {
-      setTimeout(start, 600);
+      setTimeout(start, 700);
     }
   });
 })();

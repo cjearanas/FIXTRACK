@@ -31,7 +31,7 @@
   @endif
 
   <div class="card">
-    <div class="card-header bg-dark text-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div class="card-header bg-dark text-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2" data-tour="log-head">
       <span class="fw-semibold">{{ $pageTitle }}</span>
 
       <span class="d-flex flex-wrap align-items-center gap-3">
@@ -45,7 +45,7 @@
     </div>
 
     <!-- Tabs -->
-    <ul class="nav nav-tabs px-3 pt-2" role="tablist">
+    <ul class="nav nav-tabs px-3 pt-2" role="tablist" data-tour="log-tabs">
       @foreach ($tabs as $id => $tab)
         <li class="nav-item" role="presentation">
           <button class="nav-link {{ $loop->first ? 'active' : '' }}"
@@ -62,7 +62,7 @@
     <div class="tab-content">
       @foreach ($tabs as $id => $tab)
         <div class="tab-pane fade {{ $loop->first ? 'show active' : '' }}" id="tab-{{ $id }}" role="tabpanel">
-          <div class="p-3 fx-dt">
+          <div class="p-3 fx-dt" data-tour="log-table">
             <table class="table table-striped table-hover align-middle w-100 fx-log-table" data-noun="reports">
               <thead><tr>{!! $heads !!}</tr></thead>
               <tbody>

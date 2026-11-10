@@ -22,6 +22,13 @@
         $nav['report'] = ['href' => route('report.create'), 'icon' => 'bi-exclamation-circle', 'label' => 'Report an Issue', 'active' => request()->routeIs('report.*')];
         $nav['log']    = ['href' => route('log'), 'icon' => 'bi-clipboard-check', 'label' => 'Maintenance Log', 'active' => request()->routeIs('log')];
     }
+    // the welcome tour (public/js/fx-tour.js) has a short demo for these pages; shown once per account, and again from "Repeat tutorial"
+    $tourPage = $me->isAdmin() ? null : match (true) {
+        request()->routeIs('dashboard') => 'dashboard',
+        request()->routeIs('report.create') => 'report',
+        request()->routeIs('log') => 'log',
+        default => null,
+    };
     $unread = \App\Services\Notifier::unread((int) $me->id);
     $avatar = $me->avatarUrl();
 @endphp
@@ -105,7 +112,7 @@
             <ul class="dropdown-menu dropdown-menu-end">
               <li><a class="dropdown-item" href="{{ route('account') }}">Account</a></li>
               @unless ($me->isAdmin())
-                <li><a class="dropdown-item" href="{{ route('dashboard', ['tour' => 1]) }}"><i class="bi bi-play-circle me-1"></i>Repeat tutorial</a></li>
+                <li><a class="dropdown-item" id="repeatTour" href="{{ route('dashboard', ['tour' => 1]) }}"><i class="bi bi-play-circle me-1"></i>Repeat tutorial</a></li>
               @endunless
               <li>
                 <form method="post" action="{{ route('logout') }}">
@@ -177,5 +184,18 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"></script>
 <script src="{{ asset('js/fx-core.js') }}?v={{ @filemtime(public_path('js/fx-core.js')) }}"></script>
 @stack('scripts')
+@if ($tourPage)
+  <script>
+    window.FX_TOUR = {
+      role: @json($me->isStaff() ? 'staff' : 'user'),
+      page: @json($tourPage),
+      auto: @json(! \App\Services\TutorialState::seen($me, $tourPage)),
+      replay: @json(request()->query('tour') === '1'),
+      doneUrl: @json(route('tutorial.done')),
+      csrf: @json(csrf_token())
+    };
+  </script>
+  <script src="{{ asset('js/fx-tour.js') }}?v={{ @filemtime(public_path('js/fx-tour.js')) }}"></script>
+@endif
 </body>
 </html>

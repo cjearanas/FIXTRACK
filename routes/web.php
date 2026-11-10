@@ -38,8 +38,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/account/password', [AccountController::class, 'password'])->name('account.password');
 
     // the welcome tour is shown once per account; this remembers that it was shown (the tour itself is in public/js/fx-tour.js)
-    Route::post('/tutorial/done', function () {
-        \App\Services\TutorialState::markSeen(auth()->user());
+    Route::post('/tutorial/done', function (\Illuminate\Http\Request $request) {
+        \App\Services\TutorialState::markSeen(auth()->user(), (string) $request->input('page', 'dashboard'));
         return response()->json(['ok' => true]);
     })->middleware('role:user,staff')->name('tutorial.done');
 

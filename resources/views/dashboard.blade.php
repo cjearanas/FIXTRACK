@@ -146,19 +146,3 @@
 @section('modals')
   @include('partials.report-modal')
 @endsection
-
-@unless ($me->isAdmin())
-  @push('scripts')
-    <script>
-      window.FX_TOUR = {
-        role: @json($me->isStaff() ? 'staff' : 'user'),
-        auto: @json(! \App\Services\TutorialState::seen($me)),
-        replay: @json(request()->query('tour') === '1'),
-        doneUrl: @json(route('tutorial.done')),
-        csrf: @json(csrf_token()),
-        dashboard: @json(route('dashboard'))
-      };
-    </script>
-    <script src="{{ asset('js/fx-tour.js') }}?v={{ @filemtime(public_path('js/fx-tour.js')) }}"></script>
-  @endpush
-@endunless
