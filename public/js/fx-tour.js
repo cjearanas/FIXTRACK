@@ -47,28 +47,49 @@
     ], report: [
       { sel: '#wizHead',
         t: { en: 'Three easy steps', fil: 'Tatlong madaling hakbang' },
-        x: { en: 'A report has three steps: the building, the floor and room, then the details of the problem. The bar shows where you are.',
-             fil: 'May tatlong hakbang ang report: ang gusali, ang palapag at kuwarto, at ang detalye ng problema. Ipinapakita ng bar kung nasaan ka.' } },
-      { sel: '.wiz-step[data-step="1"]',
+        x: { en: 'A report has three steps: the building, the floor and room, then the details of the problem. The bar shows where you are. Let us try it together.',
+             fil: 'May tatlong hakbang ang report: ang gusali, ang palapag at kuwarto, at ang detalye ng problema. Ipinapakita ng bar kung nasaan ka. Subukan natin ito nang sabay.' } },
+      { sel: '.bld-grid', act: true, u: 'building',
         t: { en: 'Step 1: Choose the building', fil: 'Hakbang 1: Piliin ang gusali' },
-        x: { en: 'Tap the building where the problem is.',
-             fil: 'Pindutin ang gusali kung nasaan ang problema.' } },
-      { sel: '#nextBtn',
-        t: { en: 'Next and Previous', fil: 'Next at Previous' },
-        x: { en: 'Press Next to continue. You can go back with Previous to change your answer.',
-             fil: 'Pindutin ang Next para magpatuloy. Maaari kang bumalik gamit ang Previous para baguhin ang sagot mo.' } },
-      { sel: null,
-        t: { en: 'Step 2: Floor and room', fil: 'Hakbang 2: Palapag at kuwarto' },
-        x: { en: 'Choose the floor, then the room where the problem is.',
-             fil: 'Piliin ang palapag, at pagkatapos ang kuwarto kung nasaan ang problema.' } },
-      { sel: null,
-        t: { en: 'Step 3: Tell us the problem', fil: 'Hakbang 3: Sabihin ang problema' },
-        x: { en: 'Choose the Concern Type and the Item (or Other and type it). Describe Your Concern is required. Add at least one photo or video, then press Submit Report.',
-             fil: 'Piliin ang Concern Type at ang Item (o Other at i-type ito). Kailangang sagutan ang Describe Your Concern. Magdagdag ng kahit isang larawan o video, tapos pindutin ang Submit Report.' } },
-      { sel: null,
-        t: { en: 'After you submit', fil: 'Pagkatapos mag-submit' },
-        x: { en: 'You get a notification when the status changes. Follow your report in the Maintenance Log.',
-             fil: 'Makakatanggap ka ng notification kapag nagbago ang status. Subaybayan ang report mo sa Maintenance Log.' } }
+        x: { en: 'Tap the building where the problem is.', fil: 'Pindutin ang gusali kung nasaan ang problema.' },
+        h: { en: 'Tap a building to continue.', fil: 'Pumili ng gusali para magpatuloy.' } },
+      { sel: '#nextBtn', act: true, u: 'step2',
+        t: { en: 'Press Next', fil: 'Pindutin ang Next' },
+        x: { en: 'Press Next to go to the floor and room. Previous takes you back if you want to change something.',
+             fil: 'Pindutin ang Next para pumunta sa palapag at kuwarto. Ibabalik ka ng Previous kung may gusto kang baguhin.' },
+        h: { en: 'Press the Next button.', fil: 'Pindutin ang Next button.' } },
+      { sel: '#floorChoices', act: true, u: 'floor',
+        t: { en: 'Step 2: Choose the floor', fil: 'Hakbang 2: Piliin ang palapag' },
+        x: { en: 'Tap the floor where the problem is.', fil: 'Pindutin ang palapag kung nasaan ang problema.' },
+        h: { en: 'Tap a floor to continue.', fil: 'Pumili ng palapag para magpatuloy.' } },
+      { sel: '#roomChoices', act: true, u: 'room',
+        t: { en: 'Choose the room', fil: 'Piliin ang kuwarto' },
+        x: { en: 'Now tap the room.', fil: 'Ngayon, pindutin ang kuwarto.' },
+        h: { en: 'Tap a room to continue.', fil: 'Pumili ng kuwarto para magpatuloy.' } },
+      { sel: '#nextBtn', act: true, u: 'step3',
+        t: { en: 'Press Next', fil: 'Pindutin ang Next' },
+        x: { en: 'Press Next to describe the problem.', fil: 'Pindutin ang Next para ilarawan ang problema.' },
+        h: { en: 'Press the Next button.', fil: 'Pindutin ang Next button.' } },
+      { sel: '#type', act: true, u: 'type',
+        t: { en: 'Step 3: Concern Type', fil: 'Hakbang 3: Concern Type' },
+        x: { en: 'Choose the kind of problem, for example Electrical or Plumbing.', fil: 'Piliin ang uri ng problema, halimbawa Electrical o Plumbing.' },
+        h: { en: 'Choose a Concern Type.', fil: 'Pumili ng Concern Type.' } },
+      { sel: '#item', act: true, u: 'item',
+        t: { en: 'Choose the item', fil: 'Piliin ang item' },
+        x: { en: 'Choose what is broken, for example Light / Bulb. If it is not listed, choose Other and type it.', fil: 'Piliin kung ano ang sira, halimbawa Light / Bulb. Kung wala sa listahan, piliin ang Other at i-type ito.' },
+        h: { en: 'Choose an Item.', fil: 'Pumili ng Item.' } },
+      { sel: '#description', act: true, u: 'description',
+        t: { en: 'Describe Your Concern', fil: 'Ilarawan ang problema' },
+        x: { en: 'Tell us what is wrong. This is required, so the report cannot be sent without it.', fil: 'Sabihin kung ano ang problema. Kailangan ito, kaya hindi maipapadala ang report kung wala ito.' },
+        h: { en: 'Type a short description.', fil: 'Mag-type ng maikling paglalarawan.' } },
+      { sel: '#dropzone', act: true, u: 'files',
+        t: { en: 'Add a photo or video', fil: 'Magdagdag ng larawan o video' },
+        x: { en: 'Press Browse Files and pick at least one photo or video so maintenance can see the problem.', fil: 'Pindutin ang Browse Files at pumili ng kahit isang larawan o video para makita ng maintenance ang problema.' },
+        h: { en: 'Add a photo or video.', fil: 'Magdagdag ng larawan o video.' } },
+      { sel: '#submitBtn',
+        t: { en: 'Submit Report', fil: 'Submit Report' },
+        x: { en: 'This sends your report to the admin. Only press it if you really have a problem to report. You can leave this page without sending. You are notified when the status changes.',
+             fil: 'Ipinapadala nito ang report sa admin. Pindutin lamang kung totoong may problema kang iuulat. Maaari kang umalis sa pahinang ito nang hindi nagpapadala. Aabisuhan ka kapag nagbago ang status.' } }
     ], log: [
       { sel: '[data-tour="log-head"]',
         t: { en: 'Your reports', fil: 'Mga report mo' },
@@ -136,9 +157,21 @@
     ] }
   };
 
+  function $v(sel) { var e = document.querySelector(sel); return e ? String(e.value || '').trim() : ''; }
+  var U = {
+    building:    function () { return $v('#building') !== ''; },
+    step2:       function () { return !!document.querySelector('.wiz-step[data-step="2"].active'); },
+    floor:       function () { return $v('#floor') !== ''; },
+    room:        function () { return $v('#room') !== ''; },
+    step3:       function () { return !!document.querySelector('.wiz-step[data-step="3"].active'); },
+    type:        function () { return $v('#type') !== ''; },
+    item:        function () { var e = document.querySelector('#item'); return !e || e.hidden || $v('#item') !== ''; },
+    description: function () { return $v('#description') !== ''; },
+    files:       function () { return document.querySelectorAll('#fileList li').length > 0; }
+  };
   var steps = (T[cfg.role] || T.user)[cfg.page];
   if (!steps) { return; }
-  var i = 0, els = null, marked = false;
+  var i = 0, els = null, marked = false, poll = null, wasMet = false;
 
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (html != null) { e.innerHTML = html; } return e; }
 
@@ -152,6 +185,7 @@
 
   function close() {
     markSeen();
+    clearInterval(poll); poll = null;
     window.removeEventListener('resize', place);
     window.removeEventListener('scroll', place, true);
     document.removeEventListener('keydown', onKey);
@@ -160,6 +194,8 @@
   }
 
   function onKey(e) {
+    var tg = e.target && e.target.tagName;
+    if (e.key !== 'Escape' && (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT')) { return; }   // typing is not tour navigation
     if (e.key === 'Escape') { close(); }
     else if (e.key === 'ArrowRight' || e.key === 'Enter') { go(1); }
     else if (e.key === 'ArrowLeft') { go(-1); }
@@ -168,8 +204,24 @@
   function go(d) {
     var n = i + d;
     if (n < 0) { return; }
+    if (d > 0 && steps[i].act && !met()) { return; }
     if (n >= steps.length) { close(); return; }
     i = n; render();
+  }
+
+  function met() { var u = steps[i].u; return !u || !U[u] || U[u](); }
+
+  // an interactive step moves on by itself once the person has done what it asks
+  function watch() {
+    if (!els) { return; }
+    var s = steps[i];
+    if (s.act) {
+      var ok = met(), nx = els.card.querySelector('.fxt-next');
+      if (nx) { nx.disabled = !ok; nx.classList.toggle('fxt-wait', !ok); }
+      if (ok && !wasMet) { wasMet = true; setTimeout(function () { if (els && steps[i] === s && i < steps.length - 1) { go(1); } }, 450); }
+      wasMet = ok || wasMet;
+    }
+    place();
   }
 
   function target() {
@@ -190,6 +242,7 @@
       '<span class="fxt-lang" role="group" aria-label="Language"><button type="button" data-l="en" class="' + (lang === 'en' ? 'on' : '') + '">EN</button><button type="button" data-l="fil" class="' + (lang === 'fil' ? 'on' : '') + '">FIL</button></span></div>' +
       '<h3 class="fxt-title">' + s.t[lang] + '</h3>' +
       '<p class="fxt-text">' + s.x[lang] + '</p>' +
+      (s.act && s.h ? '<p class="fxt-hint"><i class="bi bi-hand-index-thumb"></i> ' + s.h[lang] + '</p>' : '') +
       '<div class="fxt-dots">' + dots + '</div>' +
       '<div class="fxt-btns">' +
         (last ? '<span></span>' : '<button type="button" class="fxt-skip">' + u.skip + '</button>') +
@@ -202,15 +255,22 @@
     Array.prototype.forEach.call(els.card.querySelectorAll('.fxt-lang button'), function (btn) {
       btn.onclick = function () { lang = btn.getAttribute('data-l'); try { localStorage.setItem(LANG_KEY, lang); } catch (e) {} render(); };
     });
+    wasMet = s.act ? met() : true;
     var t = target();
-    if (t) { t.scrollIntoView({ block: 'center', behavior: 'auto' }); }
-    place();
+    if (t) {
+      if (t.getBoundingClientRect().height > window.innerHeight * 0.55) { t.scrollIntoView({ block: 'start', behavior: 'auto' }); window.scrollBy(0, -90); }
+      else { t.scrollIntoView({ block: 'center', behavior: 'auto' }); }
+    }
+    watch();
     els.card.querySelector('.fxt-next').focus({ preventScroll: true });
   }
 
   function place() {
     if (!els) { return; }
     var t = target(), card = els.card, hole = els.hole, pad = 6, vw = window.innerWidth, vh = window.innerHeight;
+    var act = !!steps[i].act;
+    els.block.style.display = act ? 'none' : '';          // interactive steps let the person click the real page
+    hole.classList.toggle('fxt-soft', act);
     if (!t) {
       hole.style.cssText = 'left:50%;top:50%;width:0;height:0';
       hole.classList.add('fxt-none');
@@ -223,6 +283,10 @@
     hole.style.left = (r.left - pad) + 'px'; hole.style.top = (r.top - pad) + 'px';
     hole.style.width = (r.width + pad * 2) + 'px'; hole.style.height = (r.height + pad * 2) + 'px';
     var cw = card.offsetWidth, ch = card.offsetHeight, gap = 14;
+    if (r.height > vh * 0.55) {                             // a very tall target: keep the card in a corner of the screen
+      card.style.left = Math.max(12, vw - cw - 12) + 'px'; card.style.top = Math.max(8, vh - ch - 12) + 'px';
+      return;
+    }
     var below = vh - r.bottom, above = r.top;
     var top = below >= ch + gap + pad || below >= above ? r.bottom + pad + gap : r.top - pad - gap - ch;
     if (top + ch > vh - 8) { top = Math.max(8, vh - ch - 8); }
@@ -242,6 +306,7 @@
     window.addEventListener('resize', place);
     window.addEventListener('scroll', place, true);
     document.addEventListener('keydown', onKey);
+    poll = setInterval(watch, 300);
     render();
   }
 

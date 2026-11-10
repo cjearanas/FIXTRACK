@@ -400,3 +400,6 @@ body.login-page { background: linear-gradient(135deg, var(--pcu-navy) 0%, var(--
 .fxt-skip { background: transparent; color: #6b7686; padding-left: 0 !important; }
 .fxt-skip:hover { color: #1d2733; text-decoration: underline; }
 body.fxt-on { overflow-x: hidden; }
+.fxt-hole.fxt-soft { box-shadow: 0 0 0 4px #f59f00, 0 0 0 9999px rgba(10, 20, 40, .28); }
+.fxt-hint { font-size: .82rem; font-weight: 600; color: #b45309; background: #fff4e0; border-radius: 8px; padding: .35rem .6rem; margin: -.2rem 0 .7rem; }
+.fxt-next:disabled, .fxt-next.fxt-wait { opacity: .45; cursor: not-allowed; }
