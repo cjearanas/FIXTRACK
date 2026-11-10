@@ -155,5 +155,5 @@
         'hasErrors'     => count($errorsList) > 0,
     ], JSON_HEX_TAG | JSON_HEX_AMP) !!};
   </script>
-  <script src="{{ asset('js/report-wizard.js') }}"></script>
+  <script src="{{ asset('js/report-wizard.js') }}?v={{ @filemtime(public_path('js/report-wizard.js')) ?: time() }}"></script>
 @endpush
