@@ -47,6 +47,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::middleware('role:user')->group(function () {
         Route::get('/report-issue', [ReportController::class, 'create'])->name('report.create');
         Route::post('/report-issue', [ReportController::class, 'store'])->name('report.store');
+        Route::post('/report-issue/many', [ReportController::class, 'storeMany'])->name('report.storeMany');
     });
 
     // maintenance staff and admin work on tasks

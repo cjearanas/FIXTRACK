@@ -163,6 +163,26 @@
       dz.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
+    const place = room.value + ', ' + floor.value + ', ' + building.value;
+    if (multi) {
+      const typeTxt = type.value;
+      const itemTxt = item.value === 'Other' ? itemOther.value.trim() : item.value;
+      const dupe = queue.some(q => q.building === building.value && q.floor === floor.value && q.room === room.value && q.type === type.value && q.itemTxt === itemTxt);
+      if (dupe) { wizError.textContent = 'This problem is already in your list.'; return; }
+      window.fxConfirm({
+        text: 'Are you sure you want to report ' + place + '? (' + typeTxt + ' - ' + itemTxt + ')',
+        yes: 'Yes, add it to my list'
+      }).then(function (ok) {
+        if (!ok) return;
+        queue.push({
+          building: building.value, floor: floor.value, room: room.value, type: type.value, item: item.value,
+          item_other: itemOther.value.trim(), itemTxt: itemTxt, description: $('description').value.trim(), files: selected.slice()
+        });
+        resetForNext();
+        drawReceipt();
+      });
+      return;
+    }
     window.fxConfirm({
       text: 'Your report for ' + building.value + ', ' + floor.value + ', ' + room.value + ' will be sent to the maintenance team.',
       yes: 'Yes, submit it'
@@ -230,6 +250,104 @@
       list.appendChild(li);
     });
   }
+
+
+  // ---------- Multiple problems: the list ("receipt") ----------
+  let multi = false;
+  const queue = [];
+  const toggle = $('multiToggle'), receipt = $('receipt'), layout = $('repLayout');
+  const sendAll = $('sendAllBtn'), rList = $('receiptList'), rErr = $('receiptError');
+  const submitHtml = submitBtn.innerHTML;
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function setMulti(on) {
+    multi = on;
+    layout.classList.toggle('multi', on);
+    receipt.hidden = !on;
+    submitBtn.innerHTML = on ? 'Add to list <i class="bi bi-plus-circle ms-1"></i>' : submitHtml;
+    drawReceipt();
+  }
+  toggle.addEventListener('change', () => {
+    if (!toggle.checked && queue.length) {
+      toggle.checked = true;
+      wizError.textContent = 'Remove or submit the reports in your list first.';
+      return;
+    }
+    setMulti(toggle.checked);
+  });
+
+  function drawReceipt(errors) {
+    errors = errors || {};
+    rList.innerHTML = '';
+    queue.forEach((q, i) => {
+      const li = document.createElement('li');
+      if (errors[i]) li.className = 'bad';
+      li.innerHTML = '<span class="r-place">' + (i + 1) + '. ' + esc(q.room) + '</span>' +
+        '<span class="r-meta d-block">' + esc(q.floor) + ' · ' + esc(q.building) + '</span>' +
+        '<span class="r-meta d-block">' + esc(q.type) + ' - ' + esc(q.itemTxt) + '</span>' +
+        '<span class="r-desc">' + esc(q.description) + '</span>' +
+        '<span class="r-meta small"><i class="bi bi-paperclip"></i> ' + q.files.length + ' file' + (q.files.length === 1 ? '' : 's') + '</span>' +
+        (errors[i] ? '<span class="r-err">' + errors[i].map(esc).join('<br>') + '</span>' : '');
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'r-del';
+      del.title = 'Remove this report';
+      del.innerHTML = '<i class="bi bi-x-circle-fill"></i>';
+      del.addEventListener('click', () => {
+        window.fxConfirm({ text: 'Remove the report for ' + q.room + ', ' + q.floor + ', ' + q.building + ' from your list?', yes: 'Yes, remove it' })
+          .then(ok => { if (ok) { queue.splice(i, 1); rErr.textContent = ''; drawReceipt(); } });
+      });
+      li.appendChild(del);
+      rList.appendChild(li);
+    });
+    $('receiptCount').textContent = queue.length;
+    $('receiptEmpty').hidden = queue.length > 0;
+    sendAll.disabled = queue.length === 0;
+    sendAll.innerHTML = 'Submit ' + queue.length + ' report' + (queue.length === 1 ? '' : 's') + ' <i class="bi bi-send ms-1"></i>';
+  }
+
+  function resetForNext() {
+    building.value = ''; floor.value = ''; room.value = '';
+    Object.keys(old).forEach(k => { old[k] = ''; });
+    type.dataset.room = '';
+    type.innerHTML = ''; item.innerHTML = '';
+    itemOther.value = '';
+    $('description').value = '';
+    selected = []; sync();
+    errBox.textContent = '';
+    markBuilding();
+    show(1);
+  }
+
+  sendAll.addEventListener('click', () => {
+    if (!queue.length) return;
+    const n = queue.length;
+    window.fxConfirm({
+      text: 'Send ' + n + ' report' + (n === 1 ? '' : 's') + ' to the maintenance team?',
+      yes: 'Yes, submit ' + (n === 1 ? 'it' : 'all')
+    }).then(ok => {
+      if (!ok) return;
+      const fd = new FormData();
+      fd.append('_token', form.querySelector('input[name=_token]').value);
+      queue.forEach((q, i) => {
+        ['building', 'floor', 'room', 'type', 'item', 'item_other', 'description'].forEach(k => fd.append('reports[' + i + '][' + k + ']', q[k]));
+        q.files.forEach(f => fd.append('reports[' + i + '][files][]', f));
+      });
+      sendAll.disabled = true;
+      sendAll.textContent = 'Sending...';
+      rErr.textContent = '';
+      fetch(form.dataset.manyUrl, { method: 'POST', body: fd, headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+        .then(r => r.json().catch(() => ({ ok: false, general: 'The server could not take your reports (they may be too large). Try fewer or smaller files.' })))
+        .then(j => {
+          if (j.ok) { queue.length = 0; window.onbeforeunload = null; window.location = j.redirect; return; }
+          drawReceipt(j.errors || {});
+          rErr.textContent = j.general || (j.errors ? 'Fix the reports marked in red (remove them and add them again).' : 'Something went wrong. Please try again.');
+        })
+        .catch(() => { drawReceipt(); rErr.textContent = 'Could not reach the server. Please try again.'; });
+    });
+  });
+
+  window.addEventListener('beforeunload', e => { if (queue.length) { e.preventDefault(); e.returnValue = ''; } });
 
   // ---------- Start ----------
   if (!campus[building.value]) { building.value = ''; floor.value = ''; room.value = ''; }

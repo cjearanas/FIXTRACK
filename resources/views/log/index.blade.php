@@ -17,10 +17,12 @@
 
   @if (request()->has('submitted'))
     @php $sub = (string) request('submitted'); @endphp
-    <div class="alert alert-{{ $sub === '1' ? 'success' : 'info' }} alert-dismissible fade show" role="alert">
+    <div class="alert alert-{{ in_array($sub, ['1','many']) ? 'success' : 'info' }} alert-dismissible fade show" role="alert">
       @if ($sub === 'merged')
         This issue was already reported, so your report was added to it.
         It now has <strong>{{ (int) request('n', 2) }} reports</strong> and is prioritized.
+      @elseif ($sub === 'many')
+        Your <strong>{{ (int) request('n', 1) }} reports</strong> were submitted and are now <strong>Under Review</strong>.
       @elseif ($sub === 'self')
         You already reported this issue, so your new photos and details were added to your existing report.
       @else

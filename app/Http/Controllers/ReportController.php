@@ -253,14 +253,15 @@ class ReportController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    /** Checks one report's fields. Returns [errors, cleaned fields, the item text to save]. */
+    private function checkReport($user, array $in): array
     {
         $campus = Campus::layout();
         $items  = Campus::concernItems();
         $errors = [];
         $old    = [];
         foreach (['building', 'floor', 'room', 'type', 'item', 'item_other', 'description'] as $key) {
-            $old[$key] = trim((string)$request->input($key, ''));
+            $old[$key] = trim((string)($in[$key] ?? ''));
         }
         $old['item_other'] = mb_substr(preg_replace('/\s+/', ' ', $old['item_other']), 0, 50);
 
@@ -291,9 +292,15 @@ class ReportController extends Controller
         }
 
         // one report per person for the same problem until it is resolved
-        if (!$errors && ($mine = ReportService::ownOpenReport($request->user(), $old['type'], $item, $old['building'], $old['floor'], $old['room']))) {
+        if (!$errors && ($mine = ReportService::ownOpenReport($user, $old['type'], $item, $old['building'], $old['floor'], $old['room']))) {
             $errors[] = 'You already reported this problem (' . $mine->code . ') and it is not resolved yet. If it breaks again after this one is resolved, you can report it again.';
         }
+        return [$errors, $old, $item];
+    }
+
+    public function store(Request $request)
+    {
+        [$errors, $old, $item] = $this->checkReport($request->user(), $request->all());
 
         $saved = [];
         if (!$errors) {
@@ -315,5 +322,56 @@ class ReportController extends Controller
         }
 
         return redirect()->route('log', ['submitted' => $res['status'] === 'new' ? '1' : $res['status'], 'n' => $res['count']]);
+    }
+
+    /** Several reports sent at once from the "Report multiple problems" list. Answers with JSON. */
+    public function storeMany(Request $request)
+    {
+        $user = $request->user();
+        $list = $request->input('reports', []);
+        if (!is_array($list) || !$list) {
+            return response()->json(['ok' => false, 'general' => 'Your list is empty.'], 422);
+        }
+        if (count($list) > 10) {
+            return response()->json(['ok' => false, 'general' => 'You can send up to 10 reports at once.'], 422);
+        }
+
+        $errs = [];
+        $clean = [];
+        $seen = [];
+        foreach (array_values($list) as $i => $in) {
+            [$e, $old, $item] = $this->checkReport($user, is_array($in) ? $in : []);
+            $key = implode('|', [$old['building'], $old['floor'], $old['room'], $old['type'], $item]);
+            if (!$e && isset($seen[$key])) {
+                $e[] = 'This is the same problem as report #' . ($seen[$key] + 1) . ' in your list.';
+            }
+            $seen[$key] = $seen[$key] ?? $i;
+            $files = $request->file("reports.$i.files");
+            if (!$e && empty($files)) {
+                $e[] = 'Please attach at least one photo or video of the problem.';
+            }
+            if ($e) { $errs[$i] = $e; }
+            $clean[$i] = [$old, $item, $files];
+        }
+        if ($errs) {
+            return response()->json(['ok' => false, 'errors' => $errs], 422);
+        }
+
+        $saved = [];
+        foreach ($clean as $i => [$old, $item, $files]) {
+            $e = [];
+            $saved[$i] = Uploads::saveMany($files, $e);
+            if ($e || !$saved[$i]) {
+                return response()->json(['ok' => false, 'errors' => [$i => $e ?: ['Please attach at least one photo or video of the problem.']]], 422);
+            }
+        }
+
+        $done = 0;
+        foreach ($clean as $i => [$old, $item]) {
+            $res = ReportService::add($user, $old['type'], $item, $old['building'], $old['floor'], $old['room'], $old['description'], $saved[$i]);
+            if ($res['status'] !== 'self') { $done++; }
+        }
+
+        return response()->json(['ok' => true, 'redirect' => route('log', ['submitted' => 'many', 'n' => $done])]);
     }
 }

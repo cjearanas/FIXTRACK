@@ -5,7 +5,7 @@
 @section('content')
 
 <div class="card report-card">
-  <form id="reportForm" action="{{ route('report.store') }}" method="post" enctype="multipart/form-data" novalidate>
+  <form id="reportForm" action="{{ route('report.store') }}" method="post" enctype="multipart/form-data" data-many-url="{{ route('report.storeMany') }}" novalidate>
     @csrf
     <input type="hidden" name="building" id="building" value="{{ $old['building'] }}">
     <input type="hidden" name="floor" id="floor" value="{{ $old['floor'] }}">
@@ -30,7 +30,14 @@
     </div>
 
     <div class="p-4 p-md-5">
+     <div class="rep-layout" id="repLayout">
       <div class="report-form">
+
+        <label class="multi-switch" for="multiToggle">
+          <input type="checkbox" id="multiToggle" class="form-check-input">
+          <span><strong>Report multiple problems</strong>
+            <small class="d-block text-muted">Turn this on to list several problems and send them together.</small></span>
+        </label>
 
         @if (count($errorsList))
           <div class="alert alert-danger">
@@ -121,6 +128,16 @@
         </div>
 
       </div>
+
+      <!-- Receipt: the reports you are making (shown in "multiple problems" mode) -->
+      <aside class="receipt" id="receipt" hidden>
+        <div class="receipt-head"><i class="bi bi-receipt me-2"></i>Your reports <span class="receipt-count" id="receiptCount">0</span></div>
+        <div id="receiptEmpty" class="receipt-empty">Nothing yet. Fill in a report and press <strong>Add to list</strong>.</div>
+        <ol id="receiptList" class="receipt-list"></ol>
+        <div id="receiptError" class="text-danger small mb-2"></div>
+        <button type="button" id="sendAllBtn" class="btn btn-wiz btn-navy w-100" disabled>Submit 0 reports <i class="bi bi-send ms-1"></i></button>
+      </aside>
+     </div>
     </div>
   </form>
 </div>

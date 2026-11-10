@@ -403,3 +403,26 @@ body.fxt-on { overflow-x: hidden; }
 .fxt-hole.fxt-soft { box-shadow: 0 0 0 4px #f59f00, 0 0 0 9999px rgba(10, 20, 40, .28); }
 .fxt-hint { font-size: .82rem; font-weight: 600; color: #b45309; background: #fff4e0; border-radius: 8px; padding: .35rem .6rem; margin: -.2rem 0 .7rem; }
 .fxt-next:disabled, .fxt-next.fxt-wait { opacity: .45; cursor: not-allowed; }
+
+
+/* ---- Report an Issue: multiple problems + receipt ---- */
+.multi-switch { display:flex; align-items:center; gap:.75rem; padding:.7rem .9rem; margin-bottom:1.1rem; border:1px dashed #98a8c6; border-radius:10px; background:#f5f8ff; cursor:pointer; }
+.multi-switch .form-check-input { width:2.4em; height:1.3em; margin:0; flex:none; cursor:pointer; }
+.rep-layout { display:block; }
+.rep-layout.multi { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:1.75rem; align-items:start; }
+.rep-layout.multi .report-form { max-width:none; margin:0; }
+.receipt { background:#fff; border:2px solid var(--navy); border-radius:14px; padding:1rem; position:sticky; top:1rem; box-shadow:0 4px 14px rgba(0,32,80,.12); }
+.receipt-head { font-weight:700; color:var(--navy); border-bottom:2px dashed #c3cde0; padding-bottom:.6rem; margin-bottom:.7rem; display:flex; align-items:center; }
+.receipt-count { margin-left:auto; background:var(--navy); color:#fff; border-radius:999px; font-size:.8rem; padding:.1rem .6rem; }
+.receipt-empty { font-size:.85rem; color:#6c757d; padding:.4rem 0 .8rem; }
+.receipt-list { list-style:none; padding:0; margin:0 0 .8rem; max-height:52vh; overflow:auto; }
+.receipt-list li { position:relative; padding:.6rem 2rem .6rem .2rem; border-bottom:1px dashed #d5dcea; font-size:.85rem; }
+.receipt-list li:last-child { border-bottom:0; }
+.receipt-list .r-place { font-weight:600; color:var(--navy); }
+.receipt-list .r-meta { color:#495057; }
+.receipt-list .r-desc { color:#6c757d; font-size:.8rem; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.receipt-list li.bad { background:#fff1f1; border-radius:8px; }
+.receipt-list .r-err { color:#dc3545; font-size:.8rem; display:block; }
+.receipt-list .r-del { position:absolute; right:.1rem; top:.5rem; border:0; background:none; color:#dc3545; font-size:1.1rem; line-height:1; padding:.2rem .35rem; border-radius:6px; }
+.receipt-list .r-del:hover { background:#ffe3e3; }
+@media (max-width: 991px) { .rep-layout.multi { grid-template-columns:1fr; } .receipt { position:static; } }
