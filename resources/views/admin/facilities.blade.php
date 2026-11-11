@@ -41,7 +41,11 @@
               <td>{{ $row['floors'] }}</td>
               <td>{{ $row['rooms'] }}</td>
               <td>{{ $row['reports'] }}</td>
-              <td><span class="badge text-bg-{{ $b->active ? 'success' : 'secondary' }}">{{ $b->active ? 'Active' : 'Disabled' }}</span></td>
+              <td><span class="badge text-bg-{{ $b->active ? 'success' : 'secondary' }}">{{ $b->active ? 'Active' : 'Disabled' }}</span>
+                @if (!$b->active)
+                  <div class="small text-body-secondary mt-1" style="max-width:16rem;white-space:normal"><i class="bi bi-chat-left-text me-1"></i>{{ $row['note'] !== '' ? $row['note'] : 'No note was written.' }}</div>
+                @endif
+              </td>
               <td class="text-end text-nowrap">
                 <a href="{{ route('admin.facilities.building', ['id' => $b->id]) }}" class="btn btn-outline-dark btn-sm">
                   <i class="bi bi-door-open"></i> Floors &amp; rooms

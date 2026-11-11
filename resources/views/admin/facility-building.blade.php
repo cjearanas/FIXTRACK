@@ -47,7 +47,8 @@
         <span class="fw-semibold">
           {{ $f->name }}
           <span class="badge text-bg-secondary ms-1">{{ count($rooms) }} rooms</span>
-          @if (!$f->active)<span class="badge text-bg-warning ms-1">Disabled</span>@endif
+          @if (!$f->active)<span class="badge text-bg-warning ms-1">Disabled</span>
+            <span class="small fw-normal text-body-secondary ms-1"><i class="bi bi-chat-left-text me-1"></i>{{ ($notes['f:' . $f->id] ?? '') !== '' ? $notes['f:' . $f->id] : 'No note was written.' }}</span>@endif
         </span>
         <div class="d-flex flex-wrap gap-1">
           <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#facilityModal"
@@ -73,7 +74,8 @@
               <tr>
                 <td class="ps-3 {{ $r->active ? '' : 'text-body-secondary text-decoration-line-through' }}">{{ $r->name }}</td>
                 <td class="text-nowrap">
-                  @if (!$r->active)<span class="badge text-bg-warning">Disabled</span>@endif
+                  @if (!$r->active)<span class="badge text-bg-warning">Disabled</span>
+                    <span class="small text-body-secondary ms-1"><i class="bi bi-chat-left-text me-1"></i>{{ ($notes['r:' . $r->id] ?? '') !== '' ? $notes['r:' . $r->id] : 'No note was written.' }}</span>@endif
                 </td>
                 <td class="text-end text-nowrap pe-3">
                   <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#facilityModal"

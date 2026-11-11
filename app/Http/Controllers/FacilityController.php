@@ -55,6 +55,7 @@ class FacilityController extends Controller
                 'rooms'   => $roomCount[$b->id] ?? 0,
                 'reports' => Report::where('building', $b->name)->count(),
                 'image'   => Campus::buildingImage($b->name, $b->photo),
+                'note'    => $this->noteFor('building', $b),
             ];
         }
 
@@ -85,7 +86,16 @@ class FacilityController extends Controller
             $roomReports['r:' . $r->floor . '|' . $r->room] = ($roomReports['r:' . $r->floor . '|' . $r->room] ?? 0) + 1;
         }
 
+        $notes = [];
+        foreach ($floors as $f) {
+            $notes['f:' . $f->id] = $this->noteFor('floor', $f);
+            foreach ($roomsOf[$f->id] as $r) {
+                $notes['r:' . $r->id] = $this->noteFor('room', $r);
+            }
+        }
+
         return view('admin.facility-building', [
+            'notes'       => $notes,
             'b'           => $b,
             'floors'      => $floors,
             'roomsOf'     => $roomsOf,
@@ -327,6 +337,19 @@ class FacilityController extends Controller
     }
 
     /** Names of the building / floor / room a facility sits in */
+    /** The reason the admin gave the last time this was disabled (kept in the change log) */
+    private function noteFor(string $kind, $m): string
+    {
+        if ($m->active) {
+            return '';
+        }
+        $head = 'Disabled ' . $this->label($kind, $m) . '.';
+        $e = \App\Models\ReportEvent::where('report_code', FacilityLog::CODE)->where('action', 'facility_change')
+            ->where('detail', 'like', str_replace(['%', '_'], ['\\%', '\\_'], $head) . ' Note: %')
+            ->orderByDesc('id')->first();
+        return $e ? trim(substr((string) $e->detail, strlen($head) + 7)) : '';
+    }
+
     /** Words for the change log: building "A" / floor "F" in A / room "R" (F, A) */
     private function label(string $kind, $m): string
     {
