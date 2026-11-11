@@ -3,6 +3,29 @@
 @section('title', 'Concern types & items')
 
 @section('content')
+@php
+  // an icon for every concern type and item, picked from its name (Bootstrap Icons)
+  $fxIcon = function (string $n): string {
+      $map = [
+          'elevator door' => 'door-open', 'elevator' => 'arrow-down-up', 'button panel' => 'record-circle', 'alarm' => 'bell-fill',
+          'fan' => 'fan', 'air condition' => 'snow', 'electric' => 'lightning-charge-fill', 'furniture' => 'archive', 'device' => 'pc-display',
+          'leaking' => 'droplet-fill', 'broken window' => 'window', 'cleaning' => 'stars', 'fire' => 'fire', 'structure' => 'building',
+          'light' => 'lightbulb-fill', 'bulb' => 'lightbulb-fill', 'whiteboard' => 'easel', 'table' => 'table', 'chair' => 'person-workspace',
+          'system unit' => 'pc', 'cpu' => 'pc', 'monitor' => 'display', 'keyboard' => 'keyboard', 'mouse' => 'mouse', 'tv' => 'tv', 'printer' => 'printer',
+          'internet' => 'wifi', 'network' => 'wifi', 'cctv' => 'camera-video', 'faucet' => 'droplet', 'toilet' => 'badge-wc', 'sink' => 'droplet-half',
+          'pipe' => 'water', 'drain' => 'water', 'glass' => 'window', 'frame' => 'window-stack', 'lock' => 'lock', 'curtain' => 'layout-sidebar-inset',
+          'hose' => 'fire', 'spill' => 'droplet', 'trash' => 'trash3', 'garbage' => 'trash3', 'dirty' => 'stars', 'handrail' => 'signpost-split', 'steps' => 'layers',
+          'ceiling' => 'house', 'wall' => 'paint-bucket', 'paint' => 'paint-bucket', 'door' => 'door-closed', 'floor' => 'grid-3x3', 'tile' => 'grid-3x3',
+          'other' => 'three-dots',
+      ];
+      $n = strtolower($n);
+      foreach ($map as $k => $v) {
+          if (str_contains($n, $k)) { return 'bi-' . $v; }
+      }
+      return 'bi-tools';
+  };
+@endphp
+
 
   @include('partials.facility-tabs', ['active' => 'concerns'])
   @include('partials.flash')
@@ -38,7 +61,7 @@
     <div class="card mb-3 concern-card">
       <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <span class="fw-semibold">
-          {{ $t->name }}
+          <i class="bi {{ $fxIcon($t->name) }} concern-ico me-1"></i>{{ $t->name }}
           <span class="badge dept-badge dept-{{ strtolower($t->department) }} ms-1">{{ $t->department }}</span>
           <span class="badge text-bg-light border ms-1">{{ count($rows) }} items</span>
           @if ($isBuiltin)<span class="badge text-bg-light border ms-1">Standard</span>@endif
@@ -71,7 +94,7 @@
             @forelse ($rows as $i)
               @php $iReports = $reportsByItem[$t->name . '|' . $i->name] ?? 0; $prot = $i->name === 'Other'; @endphp
               <tr>
-                <td class="ps-3 {{ $i->active ? '' : 'text-body-secondary text-decoration-line-through' }}">{{ $i->name }}</td>
+                <td class="ps-3 {{ $i->active ? '' : 'text-body-secondary text-decoration-line-through' }}"><i class="bi {{ $fxIcon($i->name) }} concern-ico me-2"></i>{{ $i->name }}</td>
                 <td class="text-nowrap">
                   @if (!$i->active)<span class="badge text-bg-warning">Disabled</span>@endif
                 </td>
