@@ -14,8 +14,8 @@ class DashboardController extends Controller
 
         return view('dashboard', [
             'me'        => $me,
-            // the dashboard list shows only open reports; resolved ones stay in the Maintenance Log
-            'reports'   => ReportService::visible($me)->filter(fn($r) => $r->status !== 'Resolved')->values(),
+            // the dashboard list shows only Under Review reports; the rest stay in the Maintenance Log
+            'reports'   => ReportService::visible($me)->filter(fn($r) => $r->status === 'Under Review')->values(),
             'analytics' => $me->isAdmin() ? Analytics::build(Analytics::range($request->query('range')), $me) : null,
         ]);
     }

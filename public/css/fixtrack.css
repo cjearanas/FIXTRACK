@@ -426,3 +426,8 @@ body.fxt-on { overflow-x: hidden; }
 .receipt-list .r-del { position:absolute; right:.1rem; top:.5rem; border:0; background:none; color:#dc3545; font-size:1.1rem; line-height:1; padding:.2rem .35rem; border-radius:6px; }
 .receipt-list .r-del:hover { background:#ffe3e3; }
 @media (max-width: 991px) { .rep-layout.multi { grid-template-columns:1fr; } .receipt { position:static; } }
+
+/* ---- dashboard: Issued Report cards ---- */
+.issued-scroll { max-height: 34rem; overflow-y: auto; background: #f6f8fc; }
+.issued-card { border: 1px solid #d5dcea; border-left: 4px solid #ffc107; border-radius: 12px; transition: transform .12s, box-shadow .12s; }
+.issued-card:hover, .issued-card:focus { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,32,80,.15); }
