@@ -429,5 +429,18 @@ body.fxt-on { overflow-x: hidden; }
 
 /* ---- dashboard: Issued Report cards ---- */
 .issued-scroll { max-height: 34rem; overflow-y: auto; background: #f6f8fc; }
-.issued-card { border: 1px solid #d5dcea; border-left: 4px solid #ffc107; border-radius: 12px; transition: transform .12s, box-shadow .12s; }
+.issued-card { border: 1px solid #d5dcea; border-radius: 12px; overflow: hidden; transition: transform .12s, box-shadow .12s; }
 .issued-card:hover, .issued-card:focus { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,32,80,.15); }
+
+/* ---- Issued report cards: photo/video + urgency ---- */
+.issued-media { position:relative; height:150px; background:#e9edf4; }
+.issued-media img, .issued-media video { width:100%; height:100%; object-fit:cover; display:block; }
+.issued-play { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:2.4rem; color:#fff; text-shadow:0 2px 8px rgba(0,0,0,.6); pointer-events:none; }
+.issued-more { position:absolute; right:.5rem; bottom:.5rem; background:rgba(0,0,0,.65); color:#fff; font-size:.75rem; padding:.1rem .5rem; border-radius:999px; }
+.urg-badge { display:inline-flex; align-items:center; font-size:.75rem; font-weight:700; padding:.15rem .55rem; border-radius:999px; }
+.urg-badge-mid { background:#fff3cd; color:#7a5600; }
+.urg-badge-high { background:#ffe0c2; color:#9a3d00; }
+.urg-badge-urgent { background:#dc3545; color:#fff; animation:urgPulse 1.6s ease-in-out infinite; }
+.issued-card.urg-urgent { border-color:#dc3545; box-shadow:0 0 0 1px #dc3545; }
+.issued-card.urg-high { border-color:#e8730c; }
+@keyframes urgPulse { 50% { box-shadow:0 0 0 4px rgba(220,53,69,.25); } }

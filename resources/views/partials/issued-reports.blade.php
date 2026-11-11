@@ -1,7 +1,7 @@
 {{-- Issued Report: reports that are still Under Review, shown as cards --}}
-@php $underReview = $reports->filter(fn($r) => $r->status === 'Under Review')->values(); @endphp
+@php $underReview = $reports->filter(fn($r) => $r->status === 'Under Review')->sortByDesc(fn($r) => (int) ($r->count ?: 1))->values(); @endphp
 <div class="card mt-4" data-tour="issued">
-  <div class="card-header bg-dark text-white fw-semibold py-3">Issued Report <span class="small fw-normal text-white-50">· Under Review</span></div>
+  <div class="card-header bg-dark text-white fw-semibold py-3">Issued Report <span class="small fw-normal text-white-50">· Under Review &middot; most reported first</span></div>
   <div class="card-body issued-scroll">
     @if ($underReview->isEmpty())
       <div class="text-body-secondary">No reports under review.</div>
