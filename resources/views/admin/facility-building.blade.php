@@ -55,18 +55,12 @@
           <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#facilityModal"
                   data-kind="floor" data-id="{{ $f->id }}" data-name="{{ $f->name }}"><i class="bi bi-pencil-square"></i> Edit</button>
           <form method="post" action="{{ route('admin.facilities.toggle', ['kind' => 'floor', 'id' => $f->id]) }}" class="d-inline"
-                data-confirm="{{ $f->active ? 'People will no longer be able to report problems on this floor. Its old reports are kept.' : 'People will be able to report problems on this floor again.' }}"
+                {{ $f->active ? 'data-note-prompt' : 'data-confirm' }}="{{ $f->active ? 'People will no longer be able to report problems on this floor. Its old reports are kept.' : 'People will be able to report problems on this floor again.' }}"
                 data-confirm-yes="{{ $f->active ? 'Yes, disable it' : 'Yes, enable it' }}">
             @csrf
             <button type="submit" class="btn btn-sm {{ $f->active ? 'btn-switch-off' : 'btn-switch-on' }}">
               <i class="bi bi-{{ $f->active ? 'slash-circle' : 'check-circle' }}"></i> {{ $f->active ? 'Disable' : 'Enable' }}
             </button>
-          </form>
-          <form method="post" action="{{ route('admin.facilities.delete', ['kind' => 'floor', 'id' => $f->id]) }}" class="d-inline"
-                data-confirm="{{ $fReports > 0 ? 'This floor has ' . $fReports . ' ' . ($fReports === 1 ? 'report' : 'reports') . '. Are you sure you want to remove it? Its rooms will be removed too. The old reports are kept, but this cannot be undone.' : 'This removes the floor with all its rooms. It cannot be undone.' }}"
-                data-confirm-yes="Yes, remove it">
-            @csrf
-            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Remove</button>
           </form>
         </div>
       </div>
@@ -85,18 +79,12 @@
                   <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#facilityModal"
                           data-kind="room" data-id="{{ $r->id }}" data-name="{{ $r->name }}"><i class="bi bi-pencil-square"></i> Edit</button>
                   <form method="post" action="{{ route('admin.facilities.toggle', ['kind' => 'room', 'id' => $r->id]) }}" class="d-inline"
-                        data-confirm="{{ $r->active ? 'People will no longer be able to report problems in this room. Its old reports are kept.' : 'People will be able to report problems in this room again.' }}"
+                        {{ $r->active ? 'data-note-prompt' : 'data-confirm' }}="{{ $r->active ? 'People will no longer be able to report problems in this room. Its old reports are kept.' : 'People will be able to report problems in this room again.' }}"
                         data-confirm-yes="{{ $r->active ? 'Yes, disable it' : 'Yes, enable it' }}">
                     @csrf
                     <button type="submit" class="btn btn-sm {{ $r->active ? 'btn-switch-off' : 'btn-switch-on' }}">
                       <i class="bi bi-{{ $r->active ? 'slash-circle' : 'check-circle' }}"></i> {{ $r->active ? 'Disable' : 'Enable' }}
                     </button>
-                  </form>
-                  <form method="post" action="{{ route('admin.facilities.delete', ['kind' => 'room', 'id' => $r->id]) }}" class="d-inline"
-                        data-confirm="{{ $rReports > 0 ? 'This room has ' . $rReports . ' ' . ($rReports === 1 ? 'report' : 'reports') . '. Are you sure you want to remove it? The old reports are kept, but this cannot be undone.' : 'This removes the room. It cannot be undone.' }}"
-                        data-confirm-yes="Yes, remove it">
-                    @csrf
-                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Remove</button>
                   </form>
                 </td>
               </tr>

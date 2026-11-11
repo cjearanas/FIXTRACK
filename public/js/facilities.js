@@ -61,3 +61,34 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
 });
+
+
+/* Disable needs a note: asks for the reason, then sends the form with it. */
+document.addEventListener('submit', function (e) {
+  var f = e.target;
+  if (!f || !f.hasAttribute || !f.hasAttribute('data-note-prompt')) return;
+  e.preventDefault();
+  var send = function (note) {
+    var h = document.createElement('input');
+    h.type = 'hidden'; h.name = 'note'; h.value = note;
+    f.appendChild(h);
+    f.submit();
+  };
+  if (!window.Swal) { var n = window.prompt(f.getAttribute('data-note-prompt') + '\n\nWrite a note:'); if (n && n.trim()) send(n.trim()); return; }
+  Swal.fire({
+    title: 'Disable this?',
+    text: f.getAttribute('data-note-prompt'),
+    input: 'textarea',
+    inputLabel: 'Note (required): why are you disabling it?',
+    inputPlaceholder: 'For example: under repair until December',
+    inputAttributes: { maxlength: 200 },
+    showCancelButton: true,
+    confirmButtonText: 'Disable',
+    cancelButtonText: 'Cancel',
+    confirmButtonColor: '#c2650a',
+    preConfirm: function (v) {
+      if (!v || !v.trim()) { Swal.showValidationMessage('Please write a note.'); return false; }
+      return v.trim();
+    }
+  }).then(function (r) { if (r.isConfirmed) send(r.value); });
+}, true);

@@ -52,18 +52,12 @@
                   <i class="bi bi-pencil-square"></i> Edit
                 </button>
                 <form method="post" action="{{ route('admin.facilities.toggle', ['kind' => 'building', 'id' => $b->id]) }}" class="d-inline"
-                      data-confirm="{{ $b->active ? 'People will no longer be able to report problems in this building. Its old reports are kept.' : 'People will be able to report problems in this building again.' }}"
+                      {{ $b->active ? 'data-note-prompt' : 'data-confirm' }}="{{ $b->active ? 'People will no longer be able to report problems in this building. Its old reports are kept.' : 'People will be able to report problems in this building again.' }}"
                       data-confirm-yes="{{ $b->active ? 'Yes, disable it' : 'Yes, enable it' }}">
                   @csrf
                   <button type="submit" class="btn btn-sm {{ $b->active ? 'btn-switch-off' : 'btn-switch-on' }}">
                     <i class="bi bi-{{ $b->active ? 'slash-circle' : 'check-circle' }}"></i> {{ $b->active ? 'Disable' : 'Enable' }}
                   </button>
-                </form>
-                <form method="post" action="{{ route('admin.facilities.delete', ['kind' => 'building', 'id' => $b->id]) }}" class="d-inline"
-                      data-confirm="{{ $row['reports'] > 0 ? 'This building has ' . $row['reports'] . ' ' . ($row['reports'] === 1 ? 'report' : 'reports') . '. Are you sure you want to remove it? Its floors and rooms will be removed too. The old reports are kept, but this cannot be undone.' : 'This removes the building with all its floors and rooms. It cannot be undone.' }}"
-                      data-confirm-yes="Yes, remove it">
-                  @csrf
-                  <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Remove</button>
                 </form>
               </td>
             </tr>

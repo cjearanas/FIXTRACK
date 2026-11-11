@@ -247,11 +247,19 @@ class FacilityController extends Controller
         if (!$m) {
             return redirect()->route('admin.facilities')->with('flash', ['type' => 'warning', 'msg' => 'Not found.']);
         }
+        $note = '';
+        if ($m->active) {                                        // disabling needs a reason
+            $note = trim(preg_replace('/\s+/', ' ', (string) $request->input('note', '')));
+            if ($note === '') {
+                return redirect($this->backFor($kind, $m))->with('flash', ['type' => 'warning', 'msg' => 'Please write a note about why you are disabling it.']);
+            }
+            $note = mb_substr($note, 0, 200);
+        }
         $m->active = !$m->active;
         $m->save();
         Campus::forget();
         $word = $m->active ? 'enabled' : 'disabled';
-        FacilityLog::record('facility', ucfirst($word) . ' ' . $this->label($kind, $m) . '.');
+        FacilityLog::record('facility', ucfirst($word) . ' ' . $this->label($kind, $m) . '.' . ($note !== '' ? ' Note: ' . $note : ''));
         return redirect($this->backFor($kind, $m))->with('flash', ['type' => 'success',
             'msg' => ucfirst(self::LABEL[$kind]) . ' ' . $word . '.' . ($m->active ? '' : ' People can no longer report problems there, but its old reports are kept.')]);
     }
