@@ -49,10 +49,11 @@
         t: { en: 'Three easy steps', fil: 'Tatlong madaling hakbang' },
         x: { en: 'A report has three steps: the building, the floor and room, then the details of the problem. The bar shows where you are. Let us try it together.',
              fil: 'May tatlong hakbang ang report: ang gusali, ang palapag at kuwarto, at ang detalye ng problema. Ipinapakita ng bar kung nasaan ka. Subukan natin ito nang sabay.' } },
-      { sel: '.multi-switch',
+      { sel: '.multi-switch', free: true, fork: true,
         t: { en: 'Report multiple problems', fil: 'Mag-report ng maraming problema' },
-        x: { en: 'Have more than one problem? Turn this on. Each report you finish is added to a list on the right, like a receipt. You can remove any of them there, and every report asks \u201cAre you sure?\u201d first. When you are done, press Submit to send them all together. Leave it off for a single report.',
-             fil: 'Higit sa isa ang problema? I-on ito. Ang bawat natapos mong report ay madadagdag sa listahan sa kanan, parang resibo. Puwede mong alisin ang alinman doon, at tatanungin ka muna ng \u201cSigurado ka ba?\u201d sa bawat report. Kapag tapos ka na, pindutin ang Submit para ipadala nang sabay-sabay. Iwanang naka-off para sa isang report lang.' } },
+        x: { en: 'Have more than one problem to report? Click this switch and the tour will teach you how to report several at once. Only have one? Just press Next.',
+             fil: 'Higit sa isa ang ire-report? I-click ang switch na ito at ituturo ng tour kung paano mag-report ng marami nang sabay. Isa lang? Pindutin lang ang Next.' },
+        h: { en: 'Click the switch to learn multiple reports, or press Next for a single report.', fil: 'I-click ang switch para matutunan ang maraming report, o pindutin ang Next para sa isang report.' } },
       { sel: '.bld-grid', act: true, u: 'building',
         t: { en: 'Step 1: Choose the building', fil: 'Hakbang 1: Piliin ang gusali' },
         x: { en: 'Tap the building where the problem is.', fil: 'Pindutin ang gusali kung nasaan ang problema.' },
@@ -161,6 +162,60 @@
     ] }
   };
 
+  // shown instead of the single-report steps when the person turns on "Report multiple problems"
+  var MULTI = [
+    { sel: '.bld-grid', act: true, u: 'building',
+      t: { en: 'Report 1: Choose the building', fil: 'Report 1: Piliin ang gusali' },
+      x: { en: 'Multiple reports mode is on. You will fill in one report at a time. Start by tapping the building of your first problem.',
+           fil: 'Naka-on na ang maraming report. Isa-isa mong pupunan ang mga report. Magsimula sa pagpili ng gusali ng unang problema.' },
+      h: { en: 'Tap a building to continue.', fil: 'Pumili ng gusali para magpatuloy.' } },
+    { sel: '#nextBtn', act: true, u: 'step2',
+      t: { en: 'Press Next', fil: 'Pindutin ang Next' },
+      x: { en: 'Press Next to choose the floor and room.', fil: 'Pindutin ang Next para piliin ang palapag at kuwarto.' },
+      h: { en: 'Press the Next button.', fil: 'Pindutin ang Next button.' } },
+    { sel: '#floorChoices', act: true, u: 'floor',
+      t: { en: 'Choose the floor', fil: 'Piliin ang palapag' },
+      x: { en: 'Tap the floor where the problem is.', fil: 'Pindutin ang palapag kung nasaan ang problema.' },
+      h: { en: 'Tap a floor to continue.', fil: 'Pumili ng palapag para magpatuloy.' } },
+    { sel: '#roomChoices', act: true, u: 'room',
+      t: { en: 'Choose the room', fil: 'Piliin ang kuwarto' },
+      x: { en: 'Now tap the room.', fil: 'Ngayon, pindutin ang kuwarto.' },
+      h: { en: 'Tap a room to continue.', fil: 'Pumili ng kuwarto para magpatuloy.' } },
+    { sel: '#nextBtn', act: true, u: 'step3',
+      t: { en: 'Press Next', fil: 'Pindutin ang Next' },
+      x: { en: 'Press Next to describe the problem.', fil: 'Pindutin ang Next para ilarawan ang problema.' },
+      h: { en: 'Press the Next button.', fil: 'Pindutin ang Next button.' } },
+    { sel: '#type', act: true, u: 'type',
+      t: { en: 'Concern Type', fil: 'Concern Type' },
+      x: { en: 'Choose the kind of problem, for example Electrical or Plumbing.', fil: 'Piliin ang uri ng problema, halimbawa Electrical o Plumbing.' },
+      h: { en: 'Choose a Concern Type.', fil: 'Pumili ng Concern Type.' } },
+    { sel: '#item', act: true, u: 'item',
+      t: { en: 'Choose the item', fil: 'Piliin ang item' },
+      x: { en: 'Choose what is broken. If it is not listed, choose Other and type it.', fil: 'Piliin kung ano ang sira. Kung wala sa listahan, piliin ang Other at i-type ito.' },
+      h: { en: 'Choose an Item.', fil: 'Pumili ng Item.' } },
+    { sel: '#description', act: true, u: 'description',
+      t: { en: 'Describe Your Concern', fil: 'Ilarawan ang problema' },
+      x: { en: 'Tell us what is wrong. This is required.', fil: 'Sabihin kung ano ang problema. Kailangan ito.' },
+      h: { en: 'Type a short description.', fil: 'Mag-type ng maikling paglalarawan.' } },
+    { sel: '#dropzone', act: true, u: 'files',
+      t: { en: 'Add a photo or video', fil: 'Magdagdag ng larawan o video' },
+      x: { en: 'Every report needs at least one photo or video. Press Browse Files and pick one.', fil: 'Bawat report ay kailangan ng kahit isang larawan o video. Pindutin ang Browse Files at pumili.' },
+      h: { en: 'Add a photo or video.', fil: 'Magdagdag ng larawan o video.' } },
+    { sel: '#submitBtn', act: true, u: 'queued',
+      t: { en: 'Add it to your list', fil: 'Idagdag sa listahan' },
+      x: { en: 'In this mode the button says Add to list instead of Submit. It asks \u201cAre you sure you want to report this room?\u201d. Confirm it and this report goes into your list. Nothing is sent yet.',
+           fil: 'Sa mode na ito, \u201cAdd to list\u201d ang nakalagay sa button sa halip na Submit. Itatanong nito ang \u201cSigurado ka bang i-report ang kuwartong ito?\u201d. I-confirm ito at mapupunta ang report sa listahan mo. Wala pang naipapadala.' },
+      h: { en: 'Press Add to list, then confirm.', fil: 'Pindutin ang Add to list, tapos i-confirm.' } },
+    { sel: '#receipt',
+      t: { en: 'Your list (the receipt)', fil: 'Ang listahan mo (resibo)' },
+      x: { en: 'Every report you add appears here with its room, concern and number of files. Press the red \u2715 to remove one. The form went back to step 1 so you can add your next problem the same way. You can add up to 10.',
+           fil: 'Lahat ng idinagdag mong report ay lalabas dito kasama ang kuwarto, concern at bilang ng files. Pindutin ang pulang \u2715 para alisin ang isa. Bumalik ang form sa hakbang 1 para maidagdag mo ang susunod na problema sa parehong paraan. Hanggang 10 ang puwede.' } },
+    { sel: '#sendAllBtn',
+      t: { en: 'Submit all your reports', fil: 'Ipadala ang lahat ng report' },
+      x: { en: 'When your list is complete, press this button. It asks one more time, then sends all the reports together. Only press it if you really have problems to report. You can leave this page without sending.',
+           fil: 'Kapag kumpleto na ang listahan, pindutin ang button na ito. Magtatanong ito muli, tapos ipapadala ang lahat ng report nang sabay. Pindutin lang ito kung may talagang problema kang ire-report. Puwede kang umalis sa page na ito nang hindi nagpapadala.' } }
+  ];
+
   function $v(sel) { var e = document.querySelector(sel); return e ? String(e.value || '').trim() : ''; }
   var U = {
     building:    function () { return $v('#building') !== ''; },
@@ -171,10 +226,24 @@
     type:        function () { return $v('#type') !== ''; },
     item:        function () { var e = document.querySelector('#item'); return !e || e.hidden || $v('#item') !== ''; },
     description: function () { return $v('#description') !== ''; },
+    queued:      function () { var c = document.getElementById('receiptCount'); return !!c && parseInt(c.textContent, 10) > 0; },
     files:       function () { return document.querySelectorAll('#fileList li').length > 0; }
   };
   var steps = (T[cfg.role] || T.user)[cfg.page];
   if (!steps) { return; }
+  var base = steps;
+  // the multiple-reports switch picks which steps come after it
+  function branch(multi) {
+    var f = 0;
+    for (var k = 0; k < base.length; k++) { if (base[k].fork) { f = k; } }
+    steps = base.slice(0, f + 1).concat(multi ? MULTI : base.slice(f + 1));
+  }
+  document.addEventListener('change', function (e) {
+    if (!els || !e.target || e.target.id !== 'multiToggle' || !steps[i] || !steps[i].fork) { return; }
+    branch(e.target.checked);
+    render();
+    if (e.target.checked) { setTimeout(function () { if (els && steps[i] && steps[i].fork) { go(1); } }, 500); }
+  });
   var i = 0, els = null, marked = false, poll = null, wasMet = false;
 
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (html != null) { e.innerHTML = html; } return e; }
@@ -219,6 +288,9 @@
   function watch() {
     if (!els) { return; }
     var s = steps[i];
+    var pop = !!document.querySelector('.swal2-container');          // a confirm popup is open: stay out of its way
+    els.card.style.visibility = pop ? 'hidden' : '';
+    els.hole.style.visibility = pop ? 'hidden' : '';
     if (s.act) {
       var ok = met(), nx = els.card.querySelector('.fxt-next');
       if (nx) { nx.disabled = !ok; nx.classList.toggle('fxt-wait', !ok); }
@@ -246,7 +318,7 @@
       '<span class="fxt-lang" role="group" aria-label="Language"><button type="button" data-l="en" class="' + (lang === 'en' ? 'on' : '') + '">EN</button><button type="button" data-l="fil" class="' + (lang === 'fil' ? 'on' : '') + '">FIL</button></span></div>' +
       '<h3 class="fxt-title">' + s.t[lang] + '</h3>' +
       '<p class="fxt-text">' + s.x[lang] + '</p>' +
-      (s.act && s.h ? '<p class="fxt-hint"><i class="bi bi-hand-index-thumb"></i> ' + s.h[lang] + '</p>' : '') +
+      ((s.act || s.free) && s.h ? '<p class="fxt-hint"><i class="bi bi-hand-index-thumb"></i> ' + s.h[lang] + '</p>' : '') +
       '<div class="fxt-dots">' + dots + '</div>' +
       '<div class="fxt-btns">' +
         (last ? '<span></span>' : '<button type="button" class="fxt-skip">' + u.skip + '</button>') +
@@ -272,7 +344,7 @@
   function place() {
     if (!els) { return; }
     var t = target(), card = els.card, hole = els.hole, pad = 6, vw = window.innerWidth, vh = window.innerHeight;
-    var act = !!steps[i].act;
+    var act = !!(steps[i].act || steps[i].free);
     els.block.style.display = act ? 'none' : '';          // interactive steps let the person click the real page
     hole.classList.toggle('fxt-soft', act);
     if (!t) {
@@ -302,7 +374,7 @@
 
   function start() {
     if (els) { return; }
-    i = 0;
+    steps = base; i = 0;
     els = { block: el('div', 'fxt-block'), hole: el('div', 'fxt-hole'), card: el('div', 'fxt-card') };
     els.card.setAttribute('role', 'dialog'); els.card.setAttribute('aria-live', 'polite');
     document.body.appendChild(els.block); document.body.appendChild(els.hole); document.body.appendChild(els.card);
