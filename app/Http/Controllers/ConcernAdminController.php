@@ -282,14 +282,14 @@ class ConcernAdminController extends Controller
             return redirect()->route('admin.concerns')->with('flash', ['type' => 'warning', 'msg' => 'Not found.']);
         }
         if (($kind === 'type' && $m->name === 'Other') || ($kind === 'item' && $m->name === self::PROTECTED_ITEM)) {
-            return redirect()->route('admin.concerns')->with('flash', ['type' => 'warning', 'msg' => '"Other" must stay switched on, so people can report things that are not on the list.']);
+            return redirect()->route('admin.concerns')->with('flash', ['type' => 'warning', 'msg' => '"Other" must stay enabled, so people can report things that are not on the list.']);
         }
         $m->active = !$m->active;
         $m->save();
         Campus::forget();
-        FacilityLog::record('concern', ($m->active ? 'Switched on ' : 'Switched off ') . ($kind === 'type' ? 'concern type "' . $m->name . '"' : 'item "' . $m->name . '" of "' . (ConcernType::find($m->type_id)->name ?? '') . '"') . '.');
+        FacilityLog::record('concern', ($m->active ? 'Enabled ' : 'Disabled ') . ($kind === 'type' ? 'concern type "' . $m->name . '"' : 'item "' . $m->name . '" of "' . (ConcernType::find($m->type_id)->name ?? '') . '"') . '.');
         return redirect()->route('admin.concerns')->with('flash', ['type' => 'success',
-            'msg' => ($kind === 'type' ? 'Concern type ' : 'Item ') . ($m->active ? 'switched on.' : 'switched off. Old reports are kept.')]);
+            'msg' => ($kind === 'type' ? 'Concern type ' : 'Item ') . ($m->active ? 'enabled.' : 'disabled. Old reports are kept.')]);
     }
 
     /** Remove for good: only when no report uses it */
