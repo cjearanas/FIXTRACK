@@ -57,7 +57,7 @@ class FacilityController extends Controller
                 'image'   => Campus::buildingImage($b->name, $b->photo),
                 'fac'     => (int) $b->sort >= \App\Support\Campus::FACILITY_SORT,
                 'act'     => $b->active ? [
-                    'name' => $b->name, 'floors' => count($floorsOf[$b->id] ?? []), 'rooms' => $roomCount[$b->id] ?? 0,
+                    'fac' => (int) $b->sort >= \App\Support\Campus::FACILITY_SORT, 'name' => $b->name, 'floors' => count($floorsOf[$b->id] ?? []), 'rooms' => $roomCount[$b->id] ?? 0,
                     'reports' => Report::where('building', $b->name)->count(),
                     'url' => route('admin.facilities.building', ['id' => $b->id]),
                     'changes' => array_map(fn($h) => ['when' => $h['when']->format('M j, Y g:i A'),

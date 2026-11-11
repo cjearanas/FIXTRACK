@@ -34,7 +34,7 @@
         These are the buildings, floors and rooms people can pick on <b>Report an Issue</b>.
         Open a building to manage its floors and rooms; a facility (court, canteen...) only has its areas. <b>Disable</b> hides something without losing its old reports.
       </p>
-      @php $heads = '<th>Building</th><th>Floors</th><th>Rooms</th><th>Reports</th><th>Status</th><th class="text-end">Actions</th>'; @endphp
+      @php $heads = '<th>Building</th><th>Floors</th><th>Rooms / areas</th><th>Reports</th><th>Status</th><th class="text-end">Actions</th>'; @endphp
       <table class="table table-striped table-hover align-middle w-100" id="facTable" data-noun="buildings">
         <thead><tr>{!! $heads !!}</tr></thead>
         <tbody>
@@ -61,10 +61,10 @@
               <td class="text-end text-nowrap">
                 @if ($b->active)
                   <a href="{{ route('admin.facilities.building', ['id' => $b->id]) }}" class="btn btn-outline-dark btn-sm">
-                    <i class="bi bi-door-open"></i> Floors &amp; rooms
+                    <i class="bi bi-{{ $row['fac'] ? 'grid' : 'door-open' }}"></i> {{ $row['fac'] ? 'Areas' : 'Floors & rooms' }}
                   </a>
                 @else
-                  <button type="button" class="btn btn-outline-dark btn-sm" disabled><i class="bi bi-door-open"></i> Floors &amp; rooms</button>
+                  <button type="button" class="btn btn-outline-dark btn-sm" disabled><i class="bi bi-{{ $row['fac'] ? 'grid' : 'door-open' }}"></i> {{ $row['fac'] ? 'Areas' : 'Floors & rooms' }}</button>
                 @endif
                 <button type="button" class="btn btn-outline-primary btn-sm" {{ $b->active ? '' : 'disabled' }} data-bs-toggle="modal" data-bs-target="#facilityModal"
                         data-kind="building" data-id="{{ $b->id }}" data-name="{{ $b->name }}"

@@ -33,7 +33,13 @@ document.addEventListener('DOMContentLoaded', function () {
     $('fac-name-label').textContent = many ? 'Room names (one per line)' : (LABEL[kind].charAt(0).toUpperCase() + LABEL[kind].slice(1) + ' name');
     $('fac-name-help').textContent = many ? 'You can add one room or paste a whole list.' : HELP[kind];
 
-    $('fac-room-hint').hidden = kind !== 'room';
+    var isFacRoom = kind === 'room' && b.dataset.fac === '1';
+    if (kind === 'room') {
+      $('facilityModalTitle').textContent = (editing ? 'Edit ' : 'Add ') + (isFacRoom ? 'area' : 'room');
+      $('fac-name-label').textContent = isFacRoom ? (many ? 'Area names (one per line)' : 'Area name') : $('fac-name-label').textContent;
+      if (isFacRoom) $('fac-name-help').textContent = many ? 'You can add one area or paste a whole list.' : 'For example: Court 1, Bleachers';
+    }
+    $('fac-room-hint').hidden = kind !== 'room' || isFacRoom;
     $('fac-rename-hint').hidden = !editing;
 
     $('fac-areas-box').hidden = kind !== 'facility';
@@ -131,6 +137,9 @@ document.addEventListener('click', function (e) {
   set('actName', d.name);
   set('actFloors', d.floors);
   set('actRooms', d.rooms);
+  document.getElementById('actFloors').hidden = document.getElementById('actFloorsT').hidden = !!d.fac;
+  set('actRoomsT', d.fac ? 'Areas' : 'Rooms');
+  set('actOpenText', d.fac ? 'Open areas' : 'Open floors & rooms');
   set('actReports', d.reports ? d.reports + (d.reports === 1 ? ' report' : ' reports') + ' so far' : 'None yet');
   var ul = document.getElementById('actChanges');
   ul.innerHTML = '';

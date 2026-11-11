@@ -48,14 +48,15 @@
       <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center gap-2 {{ $f->active ? '' : 'fx-dis-row' }}"
            @if (!$f->active) style="cursor:pointer" title="Click to see why it is disabled" data-dis="{{ json_encode($notes['f:' . $f->id], JSON_UNESCAPED_UNICODE) }}" @endif>
         <span class="fw-semibold">
-          {{ $f->name }}
-          <span class="badge text-bg-secondary ms-1">{{ count($rooms) }} rooms</span>
+          {{ $isFac ? 'Areas' : $f->name }}
+          <span class="badge text-bg-secondary ms-1">{{ count($rooms) }} {{ $isFac ? 'areas' : 'rooms' }}</span>
           @if (!$f->active)<span class="badge text-bg-warning ms-1">Disabled</span>
             <span class="small fw-normal text-body-secondary ms-1"><i class="bi bi-chat-left-text me-1"></i>{{ ($notes['f:' . $f->id]['note'] ?? '') !== '' ? $notes['f:' . $f->id]['note'] : 'No note was written.' }}</span>@endif
         </span>
         <div class="d-flex flex-wrap gap-1">
           <button type="button" class="btn btn-primary btn-sm" {{ $f->active ? '' : 'disabled' }} data-bs-toggle="modal" data-bs-target="#facilityModal"
-                  data-kind="room" data-id="0" data-parent="{{ $f->id }}"><i class="bi bi-plus-lg"></i> Add rooms</button>
+                  data-kind="room" data-id="0" data-parent="{{ $f->id }}" data-fac="{{ $isFac ? 1 : 0 }}"><i class="bi bi-plus-lg"></i> {{ $isFac ? 'Add areas' : 'Add rooms' }}</button>
+          @unless ($isFac)
           <button type="button" class="btn btn-outline-primary btn-sm" {{ $f->active ? '' : 'disabled' }} data-bs-toggle="modal" data-bs-target="#facilityModal"
                   data-kind="floor" data-id="{{ $f->id }}" data-name="{{ $f->name }}"><i class="bi bi-pencil-square"></i> Edit</button>
           <form method="post" action="{{ route('admin.facilities.toggle', ['kind' => 'floor', 'id' => $f->id]) }}" class="d-inline"
@@ -66,6 +67,7 @@
               <i class="bi bi-{{ $f->active ? 'slash-circle' : 'check-circle' }}"></i> {{ $f->active ? 'Disable' : 'Enable' }}
             </button>
           </form>
+          @endunless
         </div>
       </div>
 
@@ -82,7 +84,7 @@
                 </td>
                 <td class="text-end text-nowrap pe-3">
                   <button type="button" class="btn btn-outline-primary btn-sm" {{ $r->active ? '' : 'disabled' }} data-bs-toggle="modal" data-bs-target="#facilityModal"
-                          data-kind="room" data-id="{{ $r->id }}" data-name="{{ $r->name }}"><i class="bi bi-pencil-square"></i> Edit</button>
+                          data-kind="room" data-id="{{ $r->id }}" data-name="{{ $r->name }}" data-fac="{{ $isFac ? 1 : 0 }}"><i class="bi bi-pencil-square"></i> Edit</button>
                   <form method="post" action="{{ route('admin.facilities.toggle', ['kind' => 'room', 'id' => $r->id]) }}" class="d-inline"
                         {{ $r->active ? 'data-note-prompt' : 'data-confirm' }}="{{ $r->active ? 'People will no longer be able to report problems in this room. Its old reports are kept.' : 'People will be able to report problems in this room again.' }}"
                         data-confirm-yes="{{ $r->active ? 'Yes, disable it' : 'Yes, enable it' }}">
@@ -94,14 +96,14 @@
                 </td>
               </tr>
             @empty
-              <tr><td class="text-body-secondary ps-3 py-3">No rooms yet. Use “Add rooms”.</td></tr>
+              <tr><td class="text-body-secondary ps-3 py-3">No {{ $isFac ? 'areas' : 'rooms' }} yet. Use “{{ $isFac ? 'Add areas' : 'Add rooms' }}”.</td></tr>
             @endforelse
           </tbody>
         </table>
       </div>
     </div>
   @empty
-    <div class="alert alert-secondary">This building has no floors yet. Use <b>Add floor</b> to start.</div>
+    <div class="alert alert-secondary">This {{ $isFac ? 'facility' : 'building' }} has no floors yet. Use <b>Add floor</b> to start.</div>
   @endforelse
 
 @endsection

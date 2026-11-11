@@ -37,8 +37,8 @@
           <span class="text-body-secondary small ms-1">People can report problems here</span></div>
         <dl class="row mb-3">
           <dt class="col-sm-4">Name</dt><dd class="col-sm-8" id="actName"></dd>
-          <dt class="col-sm-4">Floors</dt><dd class="col-sm-8" id="actFloors"></dd>
-          <dt class="col-sm-4">Rooms</dt><dd class="col-sm-8" id="actRooms"></dd>
+          <dt class="col-sm-4" id="actFloorsT">Floors</dt><dd class="col-sm-8" id="actFloors"></dd>
+          <dt class="col-sm-4" id="actRoomsT">Rooms</dt><dd class="col-sm-8" id="actRooms"></dd>
           <dt class="col-sm-4">Reports</dt><dd class="col-sm-8" id="actReports"></dd>
         </dl>
         <div class="fw-semibold small mb-1"><i class="bi bi-clock-history me-1"></i>Latest changes</div>
@@ -46,7 +46,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-        <a href="#" class="btn btn-primary" id="actOpen"><i class="bi bi-door-open me-1"></i>Open floors &amp; rooms</a>
+        <a href="#" class="btn btn-primary" id="actOpen"><i class="bi bi-door-open me-1"></i><span id="actOpenText">Open floors &amp; rooms</span></a>
       </div>
     </div>
   </div>
