@@ -105,10 +105,39 @@ document.addEventListener('click', function (e) {
   set('disModalTitle', (kinds[d.kind] || 'Item') + ' disabled');
   set('disWhat', kinds[d.kind] || '');
   set('disName', d.name || '');
-  set('disWhere', d.where || '-');
+  set('disWhere', d.where || '');
+  document.getElementById('disWhere').hidden = document.getElementById('disWhereT').hidden = !d.where;
   set('disAt', d.at || 'Not recorded (disabled before the log existed)');
   set('disBy', d.by || 'Not recorded');
   set('disNote', d.note || 'No note was written.');
   set('disReports', d.reports ? d.reports + (d.reports === 1 ? ' report is kept' : ' reports are kept') : 'None');
+  bootstrap.Modal.getOrCreateInstance(m).show();
+});
+
+
+/* Click an active building to see its details and latest changes. */
+document.addEventListener('click', function (e) {
+  var row = e.target.closest && e.target.closest('.fx-act-row');
+  if (!row || e.target.closest('a, button, form, input')) return;
+  var d; try { d = JSON.parse(row.getAttribute('data-act') || 'null'); } catch (x) { d = null; }
+  var m = document.getElementById('actModal');
+  if (!d || !m || !window.bootstrap) return;
+  var set = function (id, v) { document.getElementById(id).textContent = v; };
+  set('actModalTitle', d.name);
+  set('actName', d.name);
+  set('actFloors', d.floors);
+  set('actRooms', d.rooms);
+  set('actReports', d.reports ? d.reports + (d.reports === 1 ? ' report' : ' reports') + ' so far' : 'None yet');
+  var ul = document.getElementById('actChanges');
+  ul.innerHTML = '';
+  (d.changes || []).forEach(function (c) {
+    var li = document.createElement('li');
+    li.className = 'mb-2';
+    var t = document.createElement('div'); t.className = 'text-body-secondary'; t.textContent = c.when + ' - ' + c.who;
+    var w = document.createElement('div'); w.textContent = c.what;
+    li.appendChild(t); li.appendChild(w); ul.appendChild(li);
+  });
+  if (!(d.changes || []).length) { var n = document.createElement('li'); n.className = 'text-body-secondary'; n.textContent = 'No changes recorded yet.'; ul.appendChild(n); }
+  document.getElementById('actOpen').href = d.url;
   bootstrap.Modal.getOrCreateInstance(m).show();
 });

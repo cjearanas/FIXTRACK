@@ -55,6 +55,14 @@ class FacilityController extends Controller
                 'rooms'   => $roomCount[$b->id] ?? 0,
                 'reports' => Report::where('building', $b->name)->count(),
                 'image'   => Campus::buildingImage($b->name, $b->photo),
+                'act'     => $b->active ? [
+                    'name' => $b->name, 'floors' => count($floorsOf[$b->id] ?? []), 'rooms' => $roomCount[$b->id] ?? 0,
+                    'reports' => Report::where('building', $b->name)->count(),
+                    'url' => route('admin.facilities.building', ['id' => $b->id]),
+                    'changes' => array_map(fn($h) => ['when' => $h['when']->format('M j, Y g:i A'),
+                        'who' => $h['who'] . ($h['office'] ? ' (' . $h['office'] . ')' : ''), 'what' => $h['what']],
+                        FacilityLog::recent('facility', 3, $b->name)),
+                ] : null,
                 'info'    => $this->disabledInfo('building', $b, Report::where('building', $b->name)->count()),
             ];
         }

@@ -33,7 +33,7 @@
         <tbody>
           @foreach ($rows as $row)
             @php $b = $row['b']; @endphp
-            <tr @if (!$b->active) class="fx-dis-row" style="cursor:pointer" title="Click to see why it is disabled" data-dis="{{ json_encode($row['info'], JSON_UNESCAPED_UNICODE) }}" @endif>
+            <tr @if (!$b->active) class="fx-dis-row" style="cursor:pointer" title="Click to see why it is disabled" data-dis="{{ json_encode($row['info'], JSON_UNESCAPED_UNICODE) }}" @else class="fx-act-row" style="cursor:pointer" title="Click to see details" data-act="{{ json_encode($row['act'], JSON_UNESCAPED_UNICODE) }}" @endif>
               <td class="text-nowrap">
                 <img src="{{ $row['image'] }}" alt="" class="rounded me-2 align-middle" style="width:48px;height:32px;object-fit:cover">
                 @if ($b->active)
