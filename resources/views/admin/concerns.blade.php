@@ -74,7 +74,6 @@
                 <td class="ps-3 {{ $i->active ? '' : 'text-body-secondary text-decoration-line-through' }}">{{ $i->name }}</td>
                 <td class="text-nowrap">
                   @if (!$i->active)<span class="badge text-bg-warning">Disabled</span>@endif
-                  @if ($prot)<span class="badge text-bg-light border">People type their own item</span>@endif
                 </td>
                 <td class="text-end text-nowrap pe-3">
                   @if (!$prot)
