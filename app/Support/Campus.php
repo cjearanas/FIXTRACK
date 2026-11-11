@@ -429,7 +429,7 @@ class Campus
      */
     public static function itemOverrides(string $room, string $building = '', string $floor = ''): array
     {
-        $raw = self::rawOverrides($room);
+        $raw = self::rawOverrides($room, $building);
         $key = self::placeKey($room, $building, $floor);
         $out = [];
         foreach ($raw as $type => $keys) {
@@ -438,7 +438,7 @@ class Campus
         return $out;
     }
 
-    private static function rawOverrides(string $room): array
+    private static function rawOverrides(string $room, string $building = ''): array
     {
         if (stripos($room, 'Comfort Room') !== false) {
             return [];
