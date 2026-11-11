@@ -85,7 +85,7 @@
   <script src="https://cdn.jsdelivr.net/npm/datatables.net@2.1.8/js/dataTables.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/datatables.net-bs5@2.1.8/js/dataTables.bootstrap5.min.js"></script>
   <script src="{{ asset('js/fx-datatable.js') }}"></script>
-  <script src="{{ asset('js/facilities.js') }}"></script>
+  <script src="{{ asset('js/facilities.js') }}?v={{ @filemtime(public_path('js/facilities.js')) ?: time() }}"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function () { window.fxDataTable(document.getElementById('facTable'), 'buildings', { columnDefs: [{ targets: -1, orderable: false, searchable: false }] }); });
   </script>

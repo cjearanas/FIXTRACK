@@ -106,5 +106,5 @@
 @endsection
 
 @push('scripts')
-  <script src="{{ asset('js/facilities.js') }}"></script>
+  <script src="{{ asset('js/facilities.js') }}?v={{ @filemtime(public_path('js/facilities.js')) ?: time() }}"></script>
 @endpush
