@@ -20,8 +20,15 @@
           <div class="form-text" id="fac-name-help"></div>
         </div>
 
+        <div id="fac-areas-box" class="mb-3" hidden>
+          <label class="form-label small fw-semibold" for="fac-areas">Areas (optional, one per line)</label>
+          <textarea class="form-control" id="fac-areas" name="areas" rows="4" maxlength="2000" disabled
+                    placeholder="Court 1&#10;Court 2&#10;Bleachers"></textarea>
+          <div class="form-text">The spots people can pick when they report a problem. Leave it empty to use just the facility name.</div>
+        </div>
+
         <div id="fac-photo-box" hidden>
-          <label class="form-label small fw-semibold" for="fac-photo">Building picture (optional)</label>
+          <label class="form-label small fw-semibold" for="fac-photo">Picture (optional)</label>
           <div class="d-flex align-items-center gap-3">
             <img id="fac-photo-current" src="" alt="" class="rounded" style="width:72px;height:48px;object-fit:cover" hidden>
             <div class="flex-grow-1">

@@ -22,10 +22,29 @@ class Campus
     private static ?array $cache = null;
     private static ?array $catalog = null;
 
+    /** Facilities such as a court or canteen are kept as a building with this sort number or higher (no database change needed) */
+    public const FACILITY_SORT = 1000;
+    private static ?array $facs = null;
+
     public static function forget(): void
     {
         self::$cache = null;
         self::$catalog = null;
+        self::$facs = null;
+    }
+
+    /** Is this "building" really a facility (court, canteen, ...)? */
+    public static function isFacility(string $building): bool
+    {
+        if (self::$facs === null) {
+            try {
+                self::$facs = Schema::hasTable('buildings')
+                    ? Building::where('sort', '>=', self::FACILITY_SORT)->pluck('name')->all() : [];
+            } catch (\Throwable $e) {
+                self::$facs = [];
+            }
+        }
+        return $building !== '' && in_array($building, self::$facs, true);
     }
 
     /**
@@ -424,8 +443,8 @@ class Campus
         if (stripos($room, 'Comfort Room') !== false) {
             return [];
         }
-        // stairs, elevators and hallways
-        if (self::isCommonArea($room)) {
+        // stairs, elevators and hallways (a court, canteen and other facilities are treated like open areas)
+        if (self::isCommonArea($room) || self::isFacility($building)) {
             if (preg_match('/elevator|lift/i', $room)) {
                 return ['Elevator' => ['Not Working / Stuck', 'Elevator Door', 'Button Panel', 'Elevator Light / Fan', 'Emergency Alarm / Phone'],
                         'Electrical' => ['Light / Bulb'], 'Device / Network' => ['CCTV', 'Other']];
@@ -505,7 +524,7 @@ class Campus
         if ($comfort) {
             // comfort rooms: pipes, windows, anything else
             $types = ['Leaking Pipe', 'Cleaning', 'Broken Window'];
-        } elseif (self::isCommonArea($room)) {
+        } elseif (self::isCommonArea($room) || self::isFacility($building)) {
             $types = preg_match('/elevator|lift/i', $room)
                 ? ['Elevator', 'Electrical', 'Device / Network', 'Cleaning']
                 : ['Structure', 'Electrical', 'Device / Network', 'Fire Safety', 'Cleaning'];

@@ -26,10 +26,12 @@
                 data-kind="building" data-id="{{ $b->id }}" data-name="{{ $b->name }}" data-photo="{{ $b->photo ? $image : '' }}">
           <i class="bi bi-pencil-square me-1"></i>Edit building
         </button>
+        @unless ($isFac)
         <button type="button" class="btn btn-primary btn-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#facilityModal"
                 data-kind="floor" data-id="0" data-parent="{{ $b->id }}">
           <i class="bi bi-plus-lg me-1"></i>Add floor
         </button>
+        @endunless
       </div>
     </div>
     @if (!$b->active)

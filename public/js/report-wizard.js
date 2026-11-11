@@ -70,7 +70,7 @@
     submitBtn.hidden = n !== 3;
     if (n === 2) { $('chipBuilding').textContent = building.value; drawFloors(); }
     if (n === 3) {
-      $('chipPlace').textContent = building.value + ' · ' + floor.value + ' · ' + room.value;
+      $('chipPlace').textContent = floorsOf(building.value).length === 1 ? building.value + ' · ' + room.value : building.value + ' · ' + floor.value + ' · ' + room.value;
       var placeKey = building.value + '|' + floor.value + '|' + room.value;
       if (!type.options.length || type.dataset.room !== placeKey) {
         type.dataset.room = placeKey;
@@ -115,6 +115,11 @@
   function drawFloors() {
     const box = $('floorChoices');
     box.innerHTML = '';
+    // a facility (court, canteen...) has just one floor: pick it for the person and only ask for the area
+    const only = floorsOf(building.value).length === 1 ? floorsOf(building.value)[0] : '';
+    if (only && floor.value !== only) { floor.value = only; room.value = ''; }
+    $('floorChoices').previousElementSibling && ($('floorChoices').previousElementSibling.hidden = !!only);
+    box.hidden = !!only;
     floorsOf(building.value).forEach(f => box.appendChild(choice(f, f === floor.value, () => {
       if (floor.value !== f) { floor.value = f; room.value = ''; }
       wizError.textContent = '';

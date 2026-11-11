@@ -163,6 +163,15 @@ class ReportService
         return $existing && in_array((int) $user->id, array_map('intval', $existing->reporters ?? []), true) ? $existing : null;
     }
 
+    /** "Room, Floor, Building"; a facility (one "Whole area" floor) reads "Area, Facility" or just "Facility" */
+    public static function place(string $room, string $floor, string $building): string
+    {
+        if ($floor === 'Whole area') {
+            return $room === $building ? $building : $room . ', ' . $building;
+        }
+        return $room . ', ' . $floor . ', ' . $building;
+    }
+
     /**
      * Add a report. If the same issue (building, floor, room, type, item) is already open it is merged into it.
      * Returns ['status' => 'new'|'merged'|'self', 'count' => n, 'code' => 'RPT-001']:
@@ -222,7 +231,7 @@ class ReportService
                 'building'         => $building,
                 'floor'            => $floor,
                 'room'             => $room,
-                'location'         => $room . ', ' . $floor . ', ' . $building,
+                'location'         => self::place($room, $floor, $building),
                 'description'      => $description,
                 'files'            => $files,
                 'notes'            => [],

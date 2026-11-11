@@ -55,6 +55,7 @@ class FacilityController extends Controller
                 'rooms'   => $roomCount[$b->id] ?? 0,
                 'reports' => Report::where('building', $b->name)->count(),
                 'image'   => Campus::buildingImage($b->name, $b->photo),
+                'fac'     => (int) $b->sort >= \App\Support\Campus::FACILITY_SORT,
                 'act'     => $b->active ? [
                     'name' => $b->name, 'floors' => count($floorsOf[$b->id] ?? []), 'rooms' => $roomCount[$b->id] ?? 0,
                     'reports' => Report::where('building', $b->name)->count(),
@@ -107,6 +108,7 @@ class FacilityController extends Controller
 
         return view('admin.facility-building', [
             'notes'       => $notes,
+            'isFac'       => (int) $b->sort >= \App\Support\Campus::FACILITY_SORT,
             'b'           => $b,
             'floors'      => $floors,
             'roomsOf'     => $roomsOf,
@@ -120,6 +122,10 @@ class FacilityController extends Controller
     public function save(Request $request)
     {
         $kind   = (string)$request->input('kind');
+        $isFac  = $kind === 'facility';                          // a court, canteen, ...: kept as a building with one "Whole area" floor
+        if ($isFac) {
+            $kind = 'building';
+        }
         $id     = (int)$request->input('id', 0);
         $parent = (int)$request->input('parent_id', 0);
         if (!isset(self::MAX[$kind])) {
@@ -222,10 +228,24 @@ class FacilityController extends Controller
                 $msg = 'Building updated.';
                 $log = 'Edited building "' . $oldName . '"' . ($oldName !== $name ? ' (renamed to "' . $name . '")' : '') . ($photo ? ' (new photo)' : ($request->boolean('remove_photo') ? ' (photo removed)' : '')) . '.';
             } else {
-                $sort = (int)(Building::all()->count() ? max(array_map(fn($x) => (int)$x->sort, Building::all()->all())) : 0) + 1;
-                Building::create(['name' => $name, 'photo' => $photo, 'active' => true, 'sort' => $sort]);
-                $msg = 'Building added. Now open it to add its floors and rooms.';
-                $log = 'Added building "' . $name . '".';
+                $sorts = array_map(fn($x) => (int)$x->sort, Building::all()->all());
+                if ($isFac) {
+                    $sort = max(\App\Support\Campus::FACILITY_SORT, $sorts ? max($sorts) : 0) + 1;
+                } else {
+                    $plain = array_filter($sorts, fn($v) => $v < \App\Support\Campus::FACILITY_SORT);
+                    $sort = ($plain ? max($plain) : 0) + 1;
+                }
+                $nb = Building::create(['name' => $name, 'photo' => $photo, 'active' => true, 'sort' => $sort]);
+                if ($isFac) {
+                    $fl = Floor::create(['building_id' => $nb->id, 'name' => 'Whole area', 'active' => true, 'sort' => 1]);
+                    $areas = array_values(array_filter(array_map(fn($n) => trim(preg_replace('/\s+/u', ' ', (string) $n)), preg_split('/\R/u', (string) $request->input('areas', ''))), fn($n) => $n !== ''));
+                    $areas = array_values(array_intersect_key($areas, array_unique(array_map('mb_strtolower', $areas))));
+                    foreach ($areas ?: [$name] as $k => $an) {
+                        Room::create(['floor_id' => $fl->id, 'name' => mb_substr($an, 0, 120), 'active' => true, 'sort' => $k + 1]);
+                    }
+                }
+                $msg = $isFac ? 'Facility added. People can now report problems there. Open it to add more areas.' : 'Building added. Now open it to add its floors and rooms.';
+                $log = ($isFac ? 'Added facility "' : 'Added building "') . $name . '".';
             }
         } elseif ($kind === 'floor') {
             if ($existing) {

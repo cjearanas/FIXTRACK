@@ -16,16 +16,23 @@
   <div class="card">
     <div class="card-header bg-dark text-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
       <span class="fw-semibold">Facilities <span class="badge text-bg-secondary ms-1">{{ count($rows) }} buildings</span></span>
-      <button type="button" class="btn btn-primary btn-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#facilityModal"
-              data-kind="building" data-id="0">
-        <i class="bi bi-plus-lg me-1"></i>Add building
-      </button>
+      <div class="dropdown">
+        <button type="button" class="btn btn-primary btn-sm text-nowrap dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+          <i class="bi bi-plus-lg me-1"></i>Add facilities
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#facilityModal" data-kind="building" data-id="0">
+            <i class="bi bi-building me-2"></i><b>Building</b><small class="d-block text-body-secondary">Then add its floors and rooms</small></button></li>
+          <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#facilityModal" data-kind="facility" data-id="0">
+            <i class="bi bi-trophy me-2"></i><b>Facility</b><small class="d-block text-body-secondary">Court, canteen, gym, parking...</small></button></li>
+        </ul>
+      </div>
     </div>
 
     <div class="card-body fx-dt">
       <p class="text-body-secondary small">
         These are the buildings, floors and rooms people can pick on <b>Report an Issue</b>.
-        Open a building to manage its floors and rooms. <b>Disable</b> hides something without losing its old reports.
+        Open a building to manage its floors and rooms; a facility (court, canteen...) only has its areas. <b>Disable</b> hides something without losing its old reports.
       </p>
       @php $heads = '<th>Building</th><th>Floors</th><th>Rooms</th><th>Reports</th><th>Status</th><th class="text-end">Actions</th>'; @endphp
       <table class="table table-striped table-hover align-middle w-100" id="facTable" data-noun="buildings">
@@ -41,8 +48,9 @@
                 @else
                   <span class="fw-semibold text-body-secondary">{{ $b->name }}</span>
                 @endif
+                @if ($row['fac'])<span class="badge text-bg-info ms-1">Facility</span>@endif
               </td>
-              <td>{{ $row['floors'] }}</td>
+              <td>{{ $row['fac'] ? '-' : $row['floors'] }}</td>
               <td>{{ $row['rooms'] }}</td>
               <td>{{ $row['reports'] }}</td>
               <td><span class="badge text-bg-{{ $b->active ? 'success' : 'secondary' }}">{{ $b->active ? 'Active' : 'Disabled' }}</span>

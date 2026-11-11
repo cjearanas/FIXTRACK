@@ -4,10 +4,11 @@ document.addEventListener('DOMContentLoaded', function () {
   var modalEl = document.getElementById('facilityModal');
   if (!modalEl) return;
   var $ = function (id) { return document.getElementById(id); };
-  var LABEL = { building: 'building', floor: 'floor', room: 'room' };
-  var MAX   = { building: 60, floor: 40, room: 120 };
+  var LABEL = { building: 'building', facility: 'facility', floor: 'floor', room: 'room' };
+  var MAX   = { building: 60, facility: 60, floor: 40, room: 120 };
   var HELP  = {
     building: 'For example: Library Building',
+    facility: 'For example: Canteen, Covered Court, Gymnasium, Parking Area',
     floor: 'For example: Ground Floor, 2nd Floor, Basement',
     room: 'For example: Room 101 (Library)'
   };
@@ -35,7 +36,10 @@ document.addEventListener('DOMContentLoaded', function () {
     $('fac-room-hint').hidden = kind !== 'room';
     $('fac-rename-hint').hidden = !editing;
 
-    var showPhoto = kind === 'building';
+    $('fac-areas-box').hidden = kind !== 'facility';
+    $('fac-areas').disabled = kind !== 'facility';
+    $('fac-areas').value = '';
+    var showPhoto = kind === 'building' || kind === 'facility';
     $('fac-photo-box').hidden = !showPhoto;
     $('fac-photo').value = '';
     $('fac-remove-photo').checked = false;
