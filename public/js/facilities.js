@@ -92,3 +92,23 @@ document.addEventListener('submit', function (e) {
     }
   }).then(function (r) { if (r.isConfirmed) send(r.value); });
 }, true);
+
+/* Click a disabled building / floor / room to see when, by whom and why it was disabled. */
+document.addEventListener('click', function (e) {
+  var row = e.target.closest && e.target.closest('.fx-dis-row');
+  if (!row || e.target.closest('a, button, form, input')) return;
+  var d; try { d = JSON.parse(row.getAttribute('data-dis') || 'null'); } catch (x) { d = null; }
+  var m = document.getElementById('disModal');
+  if (!d || !m || !window.bootstrap) return;
+  var set = function (id, v) { document.getElementById(id).textContent = v; };
+  var kinds = { building: 'Building', floor: 'Floor', room: 'Room' };
+  set('disModalTitle', (kinds[d.kind] || 'Item') + ' disabled');
+  set('disWhat', kinds[d.kind] || '');
+  set('disName', d.name || '');
+  set('disWhere', d.where || '-');
+  set('disAt', d.at || 'Not recorded (disabled before the log existed)');
+  set('disBy', d.by || 'Not recorded');
+  set('disNote', d.note || 'No note was written.');
+  set('disReports', d.reports ? d.reports + (d.reports === 1 ? ' report is kept' : ' reports are kept') : 'None');
+  bootstrap.Modal.getOrCreateInstance(m).show();
+});

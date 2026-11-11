@@ -33,24 +33,32 @@
         <tbody>
           @foreach ($rows as $row)
             @php $b = $row['b']; @endphp
-            <tr>
+            <tr @if (!$b->active) class="fx-dis-row" style="cursor:pointer" title="Click to see why it is disabled" data-dis="{{ json_encode($row['info'], JSON_UNESCAPED_UNICODE) }}" @endif>
               <td class="text-nowrap">
                 <img src="{{ $row['image'] }}" alt="" class="rounded me-2 align-middle" style="width:48px;height:32px;object-fit:cover">
-                <a href="{{ route('admin.facilities.building', ['id' => $b->id]) }}" class="fw-semibold text-decoration-none">{{ $b->name }}</a>
+                @if ($b->active)
+                  <a href="{{ route('admin.facilities.building', ['id' => $b->id]) }}" class="fw-semibold text-decoration-none">{{ $b->name }}</a>
+                @else
+                  <span class="fw-semibold text-body-secondary">{{ $b->name }}</span>
+                @endif
               </td>
               <td>{{ $row['floors'] }}</td>
               <td>{{ $row['rooms'] }}</td>
               <td>{{ $row['reports'] }}</td>
               <td><span class="badge text-bg-{{ $b->active ? 'success' : 'secondary' }}">{{ $b->active ? 'Active' : 'Disabled' }}</span>
                 @if (!$b->active)
-                  <div class="small text-body-secondary mt-1" style="max-width:16rem;white-space:normal"><i class="bi bi-chat-left-text me-1"></i>{{ $row['note'] !== '' ? $row['note'] : 'No note was written.' }}</div>
+                  <div class="small text-body-secondary mt-1" style="max-width:16rem;white-space:normal"><i class="bi bi-chat-left-text me-1"></i>{{ ($row['info']['note'] ?? '') !== '' ? $row['info']['note'] : 'No note was written.' }}</div>
                 @endif
               </td>
               <td class="text-end text-nowrap">
-                <a href="{{ route('admin.facilities.building', ['id' => $b->id]) }}" class="btn btn-outline-dark btn-sm">
-                  <i class="bi bi-door-open"></i> Floors &amp; rooms
-                </a>
-                <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#facilityModal"
+                @if ($b->active)
+                  <a href="{{ route('admin.facilities.building', ['id' => $b->id]) }}" class="btn btn-outline-dark btn-sm">
+                    <i class="bi bi-door-open"></i> Floors &amp; rooms
+                  </a>
+                @else
+                  <button type="button" class="btn btn-outline-dark btn-sm" disabled><i class="bi bi-door-open"></i> Floors &amp; rooms</button>
+                @endif
+                <button type="button" class="btn btn-outline-primary btn-sm" {{ $b->active ? '' : 'disabled' }} data-bs-toggle="modal" data-bs-target="#facilityModal"
                         data-kind="building" data-id="{{ $b->id }}" data-name="{{ $b->name }}"
                         data-photo="{{ $b->photo ? $row['image'] : '' }}">
                   <i class="bi bi-pencil-square"></i> Edit
@@ -78,6 +86,7 @@
 
 @section('modals')
   @include('partials.facility-modal')
+  @include('partials.facility-disabled-modal')
 @endsection
 
 @push('head')

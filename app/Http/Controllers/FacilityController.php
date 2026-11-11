@@ -55,7 +55,7 @@ class FacilityController extends Controller
                 'rooms'   => $roomCount[$b->id] ?? 0,
                 'reports' => Report::where('building', $b->name)->count(),
                 'image'   => Campus::buildingImage($b->name, $b->photo),
-                'note'    => $this->noteFor('building', $b),
+                'info'    => $this->disabledInfo('building', $b, Report::where('building', $b->name)->count()),
             ];
         }
 
@@ -74,6 +74,9 @@ class FacilityController extends Controller
         if (!$b) {
             return redirect()->route('admin.facilities')->with('flash', ['type' => 'warning', 'msg' => 'That building was not found.']);
         }
+        if (!$b->active) {
+            return redirect()->route('admin.facilities')->with('flash', ['type' => 'warning', 'msg' => 'This building is disabled. Enable it first to manage its floors and rooms.']);
+        }
         $floors = Floor::where('building_id', $b->id)->orderBy('sort')->orderBy('id')->get();
         $roomsOf = [];
         $roomReports = [];
@@ -88,9 +91,9 @@ class FacilityController extends Controller
 
         $notes = [];
         foreach ($floors as $f) {
-            $notes['f:' . $f->id] = $this->noteFor('floor', $f);
+            $notes['f:' . $f->id] = $this->disabledInfo('floor', $f, $roomReports['f:' . $f->name] ?? 0);
             foreach ($roomsOf[$f->id] as $r) {
-                $notes['r:' . $r->id] = $this->noteFor('room', $r);
+                $notes['r:' . $r->id] = $this->disabledInfo('room', $r, $roomReports['r:' . $f->name . '|' . $r->name] ?? 0);
             }
         }
 
@@ -337,17 +340,33 @@ class FacilityController extends Controller
     }
 
     /** Names of the building / floor / room a facility sits in */
-    /** The reason the admin gave the last time this was disabled (kept in the change log) */
-    private function noteFor(string $kind, $m): string
+    /** Details of the last time this was disabled (from the change log): what, when, who, why */
+    private function disabledInfo(string $kind, $m, int $reports = 0): ?array
     {
         if ($m->active) {
-            return '';
+            return null;
         }
         $head = 'Disabled ' . $this->label($kind, $m) . '.';
         $e = \App\Models\ReportEvent::where('report_code', FacilityLog::CODE)->where('action', 'facility_change')
-            ->where('detail', 'like', str_replace(['%', '_'], ['\\%', '\\_'], $head) . ' Note: %')
+            ->where('detail', 'like', str_replace(['%', '_'], ['\\%', '\\_'], $head) . '%')
             ->orderByDesc('id')->first();
-        return $e ? trim(substr((string) $e->detail, strlen($head) + 7)) : '';
+        $note = '';
+        if ($e && str_contains((string) $e->detail, ' Note: ')) {
+            $note = trim(substr((string) $e->detail, strpos((string) $e->detail, ' Note: ') + 7));
+        }
+        $by = $e ? (string) $e->actor_name : '';
+        if ($e && $e->actor_id && ($u = \App\Models\User::find($e->actor_id)) && method_exists($u, 'adminOffice') && $u->adminOffice()) {
+            $by .= ' (' . $u->adminOffice() . ')';
+        }
+        return [
+            'kind'    => $kind,
+            'name'    => $m->name,
+            'where'   => $kind === 'building' ? '' : implode(', ', array_filter(array_slice(array_reverse($this->path($kind, $m)), 1))),
+            'note'    => $note,
+            'by'      => $by,
+            'at'      => $e && $e->created_at ? $e->created_at->format('F j, Y \\a\\t g:i A') : '',
+            'reports' => $reports,
+        ];
     }
 
     /** Words for the change log: building "A" / floor "F" in A / room "R" (F, A) */

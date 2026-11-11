@@ -43,17 +43,18 @@
         $fReports = $roomReports['f:' . $f->name] ?? 0;
     @endphp
     <div class="card mb-3">
-      <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div class="card-header py-2 d-flex flex-wrap justify-content-between align-items-center gap-2 {{ $f->active ? '' : 'fx-dis-row' }}"
+           @if (!$f->active) style="cursor:pointer" title="Click to see why it is disabled" data-dis="{{ json_encode($notes['f:' . $f->id], JSON_UNESCAPED_UNICODE) }}" @endif>
         <span class="fw-semibold">
           {{ $f->name }}
           <span class="badge text-bg-secondary ms-1">{{ count($rooms) }} rooms</span>
           @if (!$f->active)<span class="badge text-bg-warning ms-1">Disabled</span>
-            <span class="small fw-normal text-body-secondary ms-1"><i class="bi bi-chat-left-text me-1"></i>{{ ($notes['f:' . $f->id] ?? '') !== '' ? $notes['f:' . $f->id] : 'No note was written.' }}</span>@endif
+            <span class="small fw-normal text-body-secondary ms-1"><i class="bi bi-chat-left-text me-1"></i>{{ ($notes['f:' . $f->id]['note'] ?? '') !== '' ? $notes['f:' . $f->id]['note'] : 'No note was written.' }}</span>@endif
         </span>
         <div class="d-flex flex-wrap gap-1">
-          <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#facilityModal"
+          <button type="button" class="btn btn-primary btn-sm" {{ $f->active ? '' : 'disabled' }} data-bs-toggle="modal" data-bs-target="#facilityModal"
                   data-kind="room" data-id="0" data-parent="{{ $f->id }}"><i class="bi bi-plus-lg"></i> Add rooms</button>
-          <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#facilityModal"
+          <button type="button" class="btn btn-outline-primary btn-sm" {{ $f->active ? '' : 'disabled' }} data-bs-toggle="modal" data-bs-target="#facilityModal"
                   data-kind="floor" data-id="{{ $f->id }}" data-name="{{ $f->name }}"><i class="bi bi-pencil-square"></i> Edit</button>
           <form method="post" action="{{ route('admin.facilities.toggle', ['kind' => 'floor', 'id' => $f->id]) }}" class="d-inline"
                 {{ $f->active ? 'data-note-prompt' : 'data-confirm' }}="{{ $f->active ? 'People will no longer be able to report problems on this floor. Its old reports are kept.' : 'People will be able to report problems on this floor again.' }}"
@@ -71,14 +72,14 @@
           <tbody>
             @forelse ($rooms as $r)
               @php $rReports = $roomReports['r:' . $f->name . '|' . $r->name] ?? 0; @endphp
-              <tr>
+              <tr @if (!$r->active) class="fx-dis-row" style="cursor:pointer" title="Click to see why it is disabled" data-dis="{{ json_encode($notes['r:' . $r->id], JSON_UNESCAPED_UNICODE) }}" @endif>
                 <td class="ps-3 {{ $r->active ? '' : 'text-body-secondary text-decoration-line-through' }}">{{ $r->name }}</td>
                 <td class="text-nowrap">
                   @if (!$r->active)<span class="badge text-bg-warning">Disabled</span>
-                    <span class="small text-body-secondary ms-1"><i class="bi bi-chat-left-text me-1"></i>{{ ($notes['r:' . $r->id] ?? '') !== '' ? $notes['r:' . $r->id] : 'No note was written.' }}</span>@endif
+                    <span class="small text-body-secondary ms-1"><i class="bi bi-chat-left-text me-1"></i>{{ ($notes['r:' . $r->id]['note'] ?? '') !== '' ? $notes['r:' . $r->id]['note'] : 'No note was written.' }}</span>@endif
                 </td>
                 <td class="text-end text-nowrap pe-3">
-                  <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#facilityModal"
+                  <button type="button" class="btn btn-outline-primary btn-sm" {{ $r->active ? '' : 'disabled' }} data-bs-toggle="modal" data-bs-target="#facilityModal"
                           data-kind="room" data-id="{{ $r->id }}" data-name="{{ $r->name }}"><i class="bi bi-pencil-square"></i> Edit</button>
                   <form method="post" action="{{ route('admin.facilities.toggle', ['kind' => 'room', 'id' => $r->id]) }}" class="d-inline"
                         {{ $r->active ? 'data-note-prompt' : 'data-confirm' }}="{{ $r->active ? 'People will no longer be able to report problems in this room. Its old reports are kept.' : 'People will be able to report problems in this room again.' }}"
@@ -105,6 +106,7 @@
 
 @section('modals')
   @include('partials.facility-modal')
+  @include('partials.facility-disabled-modal')
 @endsection
 
 @push('scripts')
