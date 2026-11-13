@@ -1,5 +1,6 @@
 {{-- Admin analytics: concerns per day, most reported facilities, heatmaps. $a comes from App\Services\Analytics::build() --}}
 @php
+    $print = $print ?? false;      // true on the printable page: no buttons, every tab shown
     $top  = $a['maxDay'] < 4 ? 4 : (int) (ceil($a['maxDay'] / 4) * 4);
     $step = $a['days'] <= 7 ? 1 : ($a['days'] <= 30 ? 5 : 15);
     $last = count($a['daily']) - 1;
@@ -8,16 +9,23 @@
 
 <section id="analytics" class="mt-4">
 
+  @unless ($print)
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h2 class="h5 fw-semibold mb-0"><i class="bi bi-graph-up-arrow me-2"></i>Analytics</h2>
-    <div class="btn-group btn-group-sm" role="group" aria-label="Date range">
-      @foreach (\App\Services\Analytics::RANGES as $n => $label)
-        <a href="{{ route('dashboard', ['range' => $n]) }}#analytics"
-           class="btn {{ $a['days'] === $n ? 'btn-dark' : 'btn-outline-dark' }}"
-           @if ($a['days'] === $n) aria-current="true" @endif>{{ $label }}</a>
-      @endforeach
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <div class="btn-group btn-group-sm" role="group" aria-label="Date range">
+        @foreach (\App\Services\Analytics::RANGES as $n => $label)
+          <a href="{{ route('dashboard', ['range' => $n]) }}#analytics"
+             class="btn {{ $a['days'] === $n ? 'btn-dark' : 'btn-outline-dark' }}"
+             @if ($a['days'] === $n) aria-current="true" @endif>{{ $label }}</a>
+        @endforeach
+      </div>
+      <a href="{{ route('analytics.print', ['range' => $a['days']]) }}" target="_blank" class="btn btn-sm btn-outline-dark">
+        <i class="bi bi-printer me-1"></i>Print analytics
+      </a>
     </div>
   </div>
+  @endunless
 
   {{-- headline numbers --}}
   <div class="row g-3 mb-3">
@@ -110,6 +118,7 @@
                 $circ = 2 * M_PI * 42; $acc = 0;
             @endphp
             <div class="tab-pane fade {{ $loop->first ? 'show active' : '' }}" id="an-{{ $key }}" role="tabpanel">
+              @if ($print)<div class="an-print-title">Frequently reported: {{ $key === 'rooms' ? 'Rooms' : 'Items' }}</div>@endif
               @if ($list)
                 <div class="an-donut-wrap" role="img"
                      aria-label="Most reported {{ $noun }}, {{ $a['range'] }}. {{ $leaders[0]['label'] }} has the most with {{ $plural($max, 'report') }}.">
@@ -170,6 +179,7 @@
 
           {{-- rooms x items --}}
           <div class="tab-pane fade show active" id="an-heat-place" role="tabpanel">
+            @if ($print)<div class="an-print-title">Heatmap: Rooms × Items</div>@endif
             <p class="small text-body-secondary mb-2">Which items break down in which rooms ({{ $a['range'] }}, the busiest rooms and most reported items). Darker means more reports.</p>
             @if (count($a['heatRooms']) === 0)
               <div class="text-body-secondary">No reports in this period.</div>
@@ -201,6 +211,7 @@
 
           {{-- months x weeks --}}
           <div class="tab-pane fade" id="an-heat-time" role="tabpanel">
+            @if ($print)<div class="an-print-title">Heatmap: Months × Weeks</div>@endif
             <p class="small text-body-secondary mb-2">When concerns are filed over the last 6 months. Week 1 is days 1 to 7 of the month, week 5 is day 29 onward. Darker means more reports.</p>
             <div class="an-heat-wrap">
               <table class="an-heat an-heat-time">

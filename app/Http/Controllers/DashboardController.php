@@ -19,4 +19,17 @@ class DashboardController extends Controller
             'analytics' => $me->isAdmin() ? Analytics::build(Analytics::range($request->query('range')), $me) : null,
         ]);
     }
+
+    /** Printable page with only the analytics (same charts as the dashboard). Admins only (route middleware). */
+    public function printAnalytics(Request $request)
+    {
+        $me = $request->user();
+
+        return view('analytics-print', [
+            'a'         => Analytics::build(Analytics::range($request->query('range')), $me),
+            'me'        => $me,
+            'office'    => method_exists($me, 'adminOffice') ? $me->adminOffice() : '',
+            'generated' => now()->format('F j, Y g:i A'),
+        ]);
+    }
 }

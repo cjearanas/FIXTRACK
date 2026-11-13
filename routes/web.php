@@ -59,6 +59,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::middleware('role:admin')->group(function () {
         Route::get('/maintenance-log/print', [ReportController::class, 'printReport'])->name('log.print');
         Route::get('/maintenance-log/export', [ReportController::class, 'exportCsv'])->name('log.export');
+        Route::get('/analytics/print', [DashboardController::class, 'printAnalytics'])->name('analytics.print');
     });
 
     // Facilities (buildings, floors, rooms, concern types): both the ICTC and the GSO admin
