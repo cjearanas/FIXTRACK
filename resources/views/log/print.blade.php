@@ -90,28 +90,29 @@
 
   <h2 class="rp-h">Analytics</h2>
   @if ($reports->count() > 0)
-    @php $dMax = max(1, max(array_column($daily, 'n') ?: [1])); @endphp
     <h3 class="rp-h3">Concerns per {{ $byMonth ? 'month' : 'day' }}</h3>
-    <div class="bars">
-      @foreach ($daily as $d)
-        <div class="bar-row"><span class="lbl">{{ $d['label'] }}</span><span class="track"><span class="fill {{ $d['n'] === $dMax ? 'top' : '' }}" style="display:block;width: {{ round($d['n'] / $dMax * 100) }}%"></span></span><span class="num">{{ $d['n'] }}</span></div>
-      @endforeach
-    </div>
+    <table class="rp">
+      <thead><tr><th>{{ $byMonth ? 'Month' : 'Date' }}</th><th>Concerns</th></tr></thead>
+      <tbody>
+        @foreach ($daily as $d)
+          <tr><td>{{ $d['label'] }}</td><td>{{ $d['n'] }}</td></tr>
+        @endforeach
+      </tbody>
+    </table>
 
-    <div class="an-cols2">
-      @foreach ([['Most reported rooms', $topRooms], ['Most reported items', $topItems], ['Concern types', $topTypes]] as [$title, $list])
-        @php $mx = max(1, $list ? $list[0]['n'] : 1); @endphp
-        <div>
-          <h3 class="rp-h3">{{ $title }}</h3>
-          @foreach ($list as $row)
-            <div class="bar-row" style="flex-wrap:wrap;gap:.1rem .5rem">
-              <span class="lbl" style="width:100%">{{ $row['label'] }} <small>{{ $row['sub'] }}</small></span>
-              <span class="track"><span class="fill {{ $row['n'] === $mx ? 'top' : '' }}" style="display:block;width: {{ round($row['n'] / $mx * 100) }}%"></span></span><span class="num" style="width:34px">{{ $row['n'] }}</span>
-            </div>
-          @endforeach
-        </div>
-      @endforeach
-    </div>
+    @foreach ([['Most reported rooms', $topRooms, 'Room', 'Building'], ['Most reported items', $topItems, 'Item', 'Concern type'], ['Concern types', $topTypes, 'Concern type', 'Office']] as [$title, $list, $c1, $c2])
+      <h3 class="rp-h3">{{ $title }}</h3>
+      <table class="rp">
+        <thead><tr><th>{{ $c1 }}</th><th>{{ $c2 }}</th><th>Reports</th></tr></thead>
+        <tbody>
+          @forelse ($list as $row)
+            <tr><td>{{ $row['label'] }}</td><td>{{ $row['sub'] }}</td><td>{{ $row['n'] }}</td></tr>
+          @empty
+            <tr><td colspan="3">None</td></tr>
+          @endforelse
+        </tbody>
+      </table>
+    @endforeach
   @else
     <p class="text-secondary">No reports match these filters.</p>
   @endif
@@ -128,7 +129,7 @@
             <td>{{ $sr['assigned'] }}</td>
             <td>{{ $sr['done'] }}</td>
             <td>{{ $sr['open'] }}</td>
-            <td style="min-width:150px"><div class="bar-row" style="margin:0"><span class="track"><span class="fill ok" style="display:block;width: {{ $sr['rate'] }}%"></span></span><span class="num" style="width:40px">{{ $sr['rate'] }}%</span></div></td>
+            <td>{{ $sr['rate'] }}%</td>
           </tr>
         @endforeach
       </tbody>
