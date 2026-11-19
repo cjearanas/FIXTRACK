@@ -266,6 +266,22 @@
     document.body.classList.remove('fxt-on');
   }
 
+  // the demo reached its last step: on Report an Issue nothing was sent, so tell the person and start them on a clean form
+  function finish() {
+    close();
+    if (cfg.page !== 'report') { return; }
+    window.FX_NO_UNLOAD_GUARD = true;
+    var fresh = function () { window.location.href = window.location.pathname; };
+    var fil = lang === 'fil';
+    var t = fil ? 'Handa ka na para sa una mong report!' : 'You\u2019re now ready for your first report!';
+    var x = fil ? 'Pagsasanay lang iyon, walang naipadala. Maaari ka nang mag-report ng totoong problema.'
+                : 'That was only practice, so nothing was sent. You can now report a real problem.';
+    var b = fil ? 'Simulan ang report ko' : 'Start my report';
+    if (window.Swal) {
+      Swal.fire({ icon: 'success', title: t, text: x, confirmButtonText: b, confirmButtonColor: '#1c4aa0', allowOutsideClick: false }).then(fresh);
+    } else { window.alert(t + '\n\n' + x); fresh(); }
+  }
+
   function onKey(e) {
     var tg = e.target && e.target.tagName;
     if (e.key !== 'Escape' && (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT')) { return; }   // typing is not tour navigation
@@ -278,7 +294,7 @@
     var n = i + d;
     if (n < 0) { return; }
     if (d > 0 && steps[i].act && !met()) { return; }
-    if (n >= steps.length) { close(); return; }
+    if (n >= steps.length) { finish(); return; }
     i = n; render();
   }
 
@@ -327,7 +343,7 @@
       '</div>';
     els.card.querySelector('.fxt-next').onclick = function () { go(1); };
     var b = els.card.querySelector('.fxt-back'); if (b) { b.onclick = function () { go(-1); }; }
-    var sk = els.card.querySelector('.fxt-skip'); if (sk) { sk.onclick = close; }
+    var sk = els.card.querySelector('.fxt-skip'); if (sk) { sk.onclick = function () { close(); }; }
     Array.prototype.forEach.call(els.card.querySelectorAll('.fxt-lang button'), function (btn) {
       btn.onclick = function () { lang = btn.getAttribute('data-l'); try { localStorage.setItem(LANG_KEY, lang); } catch (e) {} render(); };
     });

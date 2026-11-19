@@ -188,6 +188,7 @@
       });
       return;
     }
+    if (document.body.classList.contains('fxt-on')) return;   // the tutorial is only practice: never send anything
     window.fxConfirm({
       text: 'Your report for ' + building.value + ', ' + floor.value + ', ' + room.value + ' will be sent to the maintenance team.',
       yes: 'Yes, submit it'
@@ -325,7 +326,7 @@
   }
 
   sendAll.addEventListener('click', () => {
-    if (!queue.length) return;
+    if (!queue.length || document.body.classList.contains('fxt-on')) return;   // tutorial: practice only
     const n = queue.length;
     window.fxConfirm({
       text: 'Send ' + n + ' report' + (n === 1 ? '' : 's') + ' to the maintenance team?',
@@ -352,7 +353,7 @@
     });
   });
 
-  window.addEventListener('beforeunload', e => { if (queue.length) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', e => { if (queue.length && !window.FX_NO_UNLOAD_GUARD) { e.preventDefault(); e.returnValue = ''; } });
 
   // ---------- Start ----------
   if (!campus[building.value]) { building.value = ''; floor.value = ''; room.value = ''; }
