@@ -266,20 +266,33 @@
     document.body.classList.remove('fxt-on');
   }
 
-  // the demo reached its last step: on Report an Issue nothing was sent, so tell the person and start them on a clean form
+  // the demo reached its last step: say so in a popup. On Report an Issue nothing was sent, so start the person on a clean form
+  var END = {
+    report:    { en: ['You\u2019re now ready for your first report!', 'That was only practice, so nothing was sent. You can now report a real problem.', 'Start my report'],
+                 fil: ['Handa ka na para sa una mong report!', 'Pagsasanay lang iyon, walang naipadala. Maaari ka nang mag-report ng totoong problema.', 'Simulan ang report ko'] },
+    dashboard: { en: ['You\u2019re all set!', 'You now know your way around the dashboard. You can repeat this tour anytime from the account menu.', 'Got it'],
+                 fil: ['Handa ka na!', 'Alam mo na ang pasikot-sikot ng dashboard. Puwede mong ulitin ang tour na ito anumang oras sa account menu.', 'Sige'] },
+    log:       { en: ['You\u2019re all set!', 'You now know how to follow your reports in the Maintenance Log. You can repeat this tour anytime from the account menu.', 'Got it'],
+                 fil: ['Handa ka na!', 'Alam mo na kung paano subaybayan ang mga report sa Maintenance Log. Puwede mong ulitin ang tour na ito anumang oras sa account menu.', 'Sige'] }
+  };
+  // the maintenance staff account has its own wording
+  var END_STAFF = {
+    dashboard: { en: ['You\u2019re all set!', 'You now know where to find your assigned tasks and the available ones. You can repeat this tour anytime from the account menu.', 'Got it'],
+                 fil: ['Handa ka na!', 'Alam mo na kung saan makikita ang mga naka-assign sa iyo at ang mga available na gawain. Puwede mong ulitin ang tour na ito anumang oras sa account menu.', 'Sige'] },
+    log:       { en: ['You\u2019re all set!', 'You now know how to follow and update your tasks in the Maintenance Log. You can repeat this tour anytime from the account menu.', 'Got it'],
+                 fil: ['Handa ka na!', 'Alam mo na kung paano subaybayan at i-update ang mga gawain mo sa Maintenance Log. Puwede mong ulitin ang tour na ito anumang oras sa account menu.', 'Sige'] }
+  };
   function finish() {
     close();
-    if (cfg.page !== 'report') { return; }
-    window.FX_NO_UNLOAD_GUARD = true;
-    var fresh = function () { window.location.href = window.location.pathname; };
-    var fil = lang === 'fil';
-    var t = fil ? 'Handa ka na para sa una mong report!' : 'You\u2019re now ready for your first report!';
-    var x = fil ? 'Pagsasanay lang iyon, walang naipadala. Maaari ka nang mag-report ng totoong problema.'
-                : 'That was only practice, so nothing was sent. You can now report a real problem.';
-    var b = fil ? 'Simulan ang report ko' : 'Start my report';
+    var e = (cfg.role === 'staff' && END_STAFF[cfg.page]) || END[cfg.page];
+    if (!e) { return; }
+    var isReport = cfg.page === 'report';
+    if (isReport) { window.FX_NO_UNLOAD_GUARD = true; }
+    var after = function () { if (isReport) { window.location.href = window.location.pathname; } };
+    var m = e[lang === 'fil' ? 'fil' : 'en'];
     if (window.Swal) {
-      Swal.fire({ icon: 'success', title: t, text: x, confirmButtonText: b, confirmButtonColor: '#1c4aa0', allowOutsideClick: false }).then(fresh);
-    } else { window.alert(t + '\n\n' + x); fresh(); }
+      Swal.fire({ icon: 'success', title: m[0], text: m[1], confirmButtonText: m[2], confirmButtonColor: '#1c4aa0', allowOutsideClick: !isReport }).then(after);
+    } else { window.alert(m[0] + '\n\n' + m[1]); after(); }
   }
 
   function onKey(e) {
