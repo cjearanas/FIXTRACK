@@ -5,13 +5,16 @@ namespace App\Services;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Database backup and restore (a plain .sql file, no command-line tools needed, works on shared hosting).
+ * Database backup and restore (an encrypted file, no command-line tools needed, works on shared hosting).
  * Sessions, cache and queue tables are left out: they are temporary.
  * Uploaded photos and videos are files, not database rows, so they are not part of this backup.
  */
 class Backup
 {
     private const HEADER = '-- FixTrack backup';
+    private const MAGIC  = "FXBK1\n";       // first bytes of an encrypted backup file
+    private const CHUNK  = 65536;
+    public const EXT     = 'fxbackup';
     private const SKIP = ['sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs', 'password_reset_tokens'];
 
     public static function dir(): string
@@ -35,7 +38,75 @@ class Backup
         return $out;
     }
 
-    /** Writes the whole backup through $write(string) */
+    /**
+     * The backup is encrypted with a key made from this site's secret APP_KEY, which administrators never see.
+     * So the file can only be opened (restored) by this FixTrack: nobody can read it, and nobody can edit it
+     * (a changed file fails the check). If the APP_KEY is ever changed, older backups can no longer be opened.
+     */
+    private static function key(): string
+    {
+        if (!function_exists('sodium_crypto_secretstream_xchacha20poly1305_init_push')) {
+            throw new \RuntimeException('Encryption (sodium) is not available on this server.');
+        }
+        return sodium_crypto_generichash('FixTrack backup key v1|' . config('app.key'), '', SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_KEYBYTES);
+    }
+
+    /** The encrypted backup, written through $write(string) */
+    public static function dumpEncrypted(callable $write): void
+    {
+        [$state, $header] = sodium_crypto_secretstream_xchacha20poly1305_init_push(self::key());
+        $write(self::MAGIC . $header);
+        $push = function (string $data, int $tag) use (&$state, $write) {
+            $c = sodium_crypto_secretstream_xchacha20poly1305_push($state, $data, '', $tag);
+            $write(pack('N', strlen($c)) . $c);
+        };
+        $buf = '';
+        self::dump(function ($s) use (&$buf, $push) {
+            $buf .= $s;
+            while (strlen($buf) >= self::CHUNK) {
+                $push(substr($buf, 0, self::CHUNK), SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_TAG_MESSAGE);
+                $buf = substr($buf, self::CHUNK);
+            }
+        });
+        $push($buf, SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_TAG_FINAL);
+    }
+
+    /** Opens an encrypted backup. Returns the SQL text, or null if it is not a genuine backup of this site */
+    public static function decrypt(string $blob): ?string
+    {
+        $hb = SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_HEADERBYTES;
+        if (strlen($blob) < strlen(self::MAGIC) + $hb || !str_starts_with($blob, self::MAGIC)) {
+            return null;
+        }
+        $pos = strlen(self::MAGIC);
+        try {
+            $state = sodium_crypto_secretstream_xchacha20poly1305_init_pull(substr($blob, $pos, $hb), self::key());
+        } catch (\Throwable $e) {
+            return null;
+        }
+        $pos += $hb;
+        $out = '';
+        $len = strlen($blob);
+        while ($pos + 4 <= $len) {
+            $n = unpack('N', substr($blob, $pos, 4))[1];
+            $pos += 4;
+            if ($n < 1 || $pos + $n > $len) {
+                return null;
+            }
+            $r = sodium_crypto_secretstream_xchacha20poly1305_pull($state, substr($blob, $pos, $n));
+            if ($r === false) {
+                return null;
+            }
+            $out .= $r[0];
+            $pos += $n;
+            if ($r[1] === SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_TAG_FINAL) {
+                return $pos === $len ? $out : null;
+            }
+        }
+        return null;                        // cut short: the final part is missing
+    }
+
+    /** Writes the whole backup (plain SQL text) through $write(string) */
     public static function dump(callable $write): void
     {
         $pdo = DB::getPdo();
@@ -71,13 +142,13 @@ class Backup
     /** Saves a backup file in storage and returns its name */
     public static function saveFile(string $prefix): string
     {
-        $name = $prefix . '-' . now()->format('Ymd-His') . '.sql';
+        $name = $prefix . '-' . now()->format('Ymd-His') . '.' . self::EXT;
         $fh = fopen(self::dir() . '/' . $name, 'wb');
-        self::dump(function ($s) use ($fh) { fwrite($fh, $s); });
+        self::dumpEncrypted(function ($s) use ($fh) { fwrite($fh, $s); });
         fclose($fh);
 
         // keep only the 5 newest safety copies
-        $old = glob(self::dir() . '/' . $prefix . '-*.sql') ?: [];
+        $old = glob(self::dir() . '/' . $prefix . '-*.' . self::EXT) ?: [];
         rsort($old);
         foreach (array_slice($old, 5) as $f) {
             @unlink($f);
@@ -89,7 +160,7 @@ class Backup
     public static function files(): array
     {
         $list = [];
-        foreach (glob(self::dir() . '/*.sql') ?: [] as $f) {
+        foreach (glob(self::dir() . '/*.' . self::EXT) ?: [] as $f) {
             $list[] = ['name' => basename($f), 'size' => filesize($f), 'at' => date('M j, Y g:i A', filemtime($f)), 'time' => filemtime($f)];
         }
         usort($list, fn($a, $b) => $b['time'] <=> $a['time']);

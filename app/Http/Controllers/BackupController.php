@@ -17,16 +17,16 @@ class BackupController extends Controller
     public function download()
     {
         @set_time_limit(0);
-        $name = 'fixtrack-backup-' . now()->format('Ymd-His') . '.sql';
+        $name = 'fixtrack-backup-' . now()->format('Ymd-His') . '.' . Backup::EXT;
         return response()->streamDownload(function () {
-            Backup::dump(function ($s) { echo $s; });
-        }, $name, ['Content-Type' => 'application/sql']);
+            Backup::dumpEncrypted(function ($s) { echo $s; });
+        }, $name, ['Content-Type' => 'application/octet-stream']);
     }
 
     /** Download one of the safety copies made before a restore */
     public function file(string $name)
     {
-        if (!preg_match('/^[A-Za-z0-9_-]+\.sql$/', $name) || !is_file(Backup::dir() . '/' . $name)) {
+        if (!preg_match('/^[A-Za-z0-9_-]+\.' . Backup::EXT . '$/', $name) || !is_file(Backup::dir() . '/' . $name)) {
             abort(404);
         }
         return response()->download(Backup::dir() . '/' . $name);
@@ -43,13 +43,17 @@ class BackupController extends Controller
         }
         $file = $request->file('backup');
         if (!$file || !$file->isValid()) {
-            return $back->with('flash', ['type' => 'warning', 'msg' => 'Please choose a backup file (.sql). If it is large, it may be over the upload limit of the server.']);
+            return $back->with('flash', ['type' => 'warning', 'msg' => 'Please choose a backup file (.fxbackup). If it is large, it may be over the upload limit of the server.']);
         }
-        if (strtolower($file->getClientOriginalExtension()) !== 'sql') {
-            return $back->with('flash', ['type' => 'warning', 'msg' => 'The backup must be a .sql file.']);
+        if (strtolower($file->getClientOriginalExtension()) !== Backup::EXT) {
+            return $back->with('flash', ['type' => 'warning', 'msg' => 'The backup must be a .fxbackup file downloaded from this page.']);
         }
 
-        [$stmts, $err] = Backup::parse((string) file_get_contents($file->getRealPath()));
+        $sql = Backup::decrypt((string) file_get_contents($file->getRealPath()));
+        if ($sql === null) {
+            return $back->with('flash', ['type' => 'danger', 'msg' => 'This file cannot be opened. It is not a FixTrack backup, it was changed after it was made, or it was made by a different FixTrack installation. Nothing was changed.']);
+        }
+        [$stmts, $err] = Backup::parse($sql);
         if ($err) {
             return $back->with('flash', ['type' => 'danger', 'msg' => $err]);
         }

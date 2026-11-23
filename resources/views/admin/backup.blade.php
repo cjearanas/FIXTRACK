@@ -13,6 +13,7 @@
         <div class="card-header bg-dark text-white py-3 fw-semibold"><i class="bi bi-cloud-download me-2"></i>Back up</div>
         <div class="card-body">
           <p>Download a copy of all FixTrack data: accounts, reports and their history, buildings and facilities, concern types and notifications.</p>
+          <p class="small"><i class="bi bi-shield-lock me-1"></i>The backup is <b>encrypted</b>. Nobody, including administrators, can open or read it. Only this FixTrack system can restore it.</p>
           <p class="small text-body-secondary">Photos and videos that people uploaded are files, not data, so they are not inside the backup. Keep the downloaded file somewhere safe, and back up regularly.</p>
           <a href="{{ route('admin.backup.download') }}" class="btn btn-primary"><i class="bi bi-download me-1"></i>Download backup now</a>
         </div>
@@ -30,8 +31,8 @@
                 data-confirm="All current data will be replaced with the data in the backup file." data-confirm-yes="Yes, restore it">
             @csrf
             <div class="mb-3">
-              <label class="form-label small fw-semibold" for="backupFile">Backup file (.sql)</label>
-              <input type="file" class="form-control" id="backupFile" name="backup" accept=".sql" required>
+              <label class="form-label small fw-semibold" for="backupFile">Backup file (.fxbackup)</label>
+              <input type="file" class="form-control" id="backupFile" name="backup" accept=".fxbackup" required>
             </div>
             <div class="mb-3">
               <label class="form-label small fw-semibold" for="confirmWord">Type <b>RESTORE</b> to confirm</label>
@@ -45,7 +46,7 @@
 
     <div class="col-12">
       <div class="card">
-        <div class="card-header bg-dark text-white py-3 fw-semibold"><i class="bi bi-shield-check me-2"></i>Safety copies <span class="small fw-normal text-white-50">(made automatically before each restore, the last 5 are kept)</span></div>
+        <div class="card-header bg-dark text-white py-3 fw-semibold"><i class="bi bi-shield-check me-2"></i>Safety copies <span class="small fw-normal text-white-50">(encrypted too; made automatically before each restore, the last 5 are kept)</span></div>
         <div class="card-body">
           @forelse ($files as $f)
             <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
