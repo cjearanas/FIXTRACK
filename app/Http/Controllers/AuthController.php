@@ -28,6 +28,10 @@ class AuthController extends Controller
             $error = 'Incorrect email or password.';
         } elseif (!$user->active) {
             $error = 'This account is disabled. Please contact the administrator.';
+        } elseif (\App\Services\Maintenance::blocks($user)) {
+            $back  = \App\Services\Maintenance::endsAt();
+            $error = 'FixTrack is under maintenance.'
+                . ($back ? ' Expected back: ' . $back->format('M j, Y g:i A') . '.' : ' Please try again later.');
         }
 
         if ($error) {

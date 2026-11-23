@@ -6,6 +6,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ConcernAdminController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\FacilityController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReportController;
@@ -23,7 +24,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });
 
-Route::middleware(['auth', 'active'])->group(function () {
+Route::middleware(['auth', 'active', 'maintenance'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/maintenance-log', [ReportController::class, 'index'])->name('log');
 
@@ -83,6 +84,10 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     // User and Maintenance Staff accounts: ICTC admin only
     Route::middleware('role:accounts')->group(function () {
+        // maintenance mode
+        Route::get('/admin/maintenance', [MaintenanceController::class, 'index'])->name('admin.maintenance');
+        Route::post('/admin/maintenance', [MaintenanceController::class, 'save'])->name('admin.maintenance.save');
+        Route::get('/admin/maintenance/preview', [MaintenanceController::class, 'preview'])->name('admin.maintenance.preview');
         // data backup and restore
         Route::get('/admin/backup', [BackupController::class, 'index'])->name('admin.backup');
         Route::get('/admin/backup/download', [BackupController::class, 'download'])->name('admin.backup.download');

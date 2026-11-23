@@ -23,6 +23,10 @@
 
       <hr class="opacity-10 mb-3">
 
+      @if (\App\Services\Maintenance::active())
+        <div class="alert alert-warning py-2 small"><i class="bi bi-tools me-1"></i><b>Under maintenance.</b>
+          {{ \App\Services\Maintenance::settings()['message'] ?: 'Only some accounts can sign in right now.' }}</div>
+      @endif
       @if (session('logged_out'))
         <div class="alert alert-success py-2 small">You have been logged out.</div>
       @endif

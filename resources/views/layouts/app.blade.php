@@ -112,6 +112,7 @@
             <ul class="dropdown-menu dropdown-menu-end">
               <li><a class="dropdown-item" href="{{ route('account', ['tab' => 'password']) }}"><i class="bi bi-key me-1"></i>Change password</a></li>
               @if ($me->canManageAccounts())
+                <li><a class="dropdown-item" href="{{ route('admin.maintenance') }}"><i class="bi bi-tools me-1"></i>Maintenance mode@if (\App\Services\Maintenance::active()) <span class="badge text-bg-warning ms-1">ON</span>@endif</a></li>
                 <li><a class="dropdown-item" href="{{ route('admin.backup') }}"><i class="bi bi-database me-1"></i>Data backup and restore</a></li>
               @endif
               @unless ($me->isAdmin())
@@ -130,6 +131,15 @@
       </header>
 
       <main class="flex-grow-1 bg-body-secondary p-3 p-md-4">
+
+        @if (\App\Services\Maintenance::active())
+          <div class="alert alert-warning py-2 small d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span><i class="bi bi-tools me-1"></i><b>Maintenance mode is ON.</b>
+              @if ($me->canManageAccounts()) Blocked: {{ implode(', ', \App\Services\Maintenance::blockedNames()) ?: 'nobody' }}.
+              @else Your account can still use FixTrack. @endif</span>
+            @if ($me->canManageAccounts())<a href="{{ route('admin.maintenance') }}" class="btn btn-sm btn-dark">Manage</a>@endif
+          </div>
+        @endif
 
         <nav aria-label="breadcrumb">
           <ol class="breadcrumb">

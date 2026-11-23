@@ -17,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role'   => \App\Http\Middleware\RoleMiddleware::class,
             'active' => \App\Http\Middleware\EnsureActive::class,
+            'maintenance' => \App\Http\Middleware\MaintenanceMode::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
