@@ -40,7 +40,7 @@
         <span class="small text-white-50">Click a row to open its details</span>
         @if ($me->isAdmin())
           <button type="button" class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#reportToolsModal">
-            <i class="bi bi-printer me-1"></i>Print / Export
+            <i class="bi bi-printer me-1"></i>View report summary
           </button>
         @endif
       </span>
@@ -90,7 +90,7 @@
       <div class="modal-dialog">
         <form class="modal-content" method="get" id="reportToolsForm">
           <div class="modal-header">
-            <h5 class="modal-title" id="reportToolsTitle">Print or export reports</h5>
+            <h5 class="modal-title" id="reportToolsTitle">View report summary</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">
