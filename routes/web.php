@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdminAccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ConcernAdminController;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FacilityController;
 use App\Http\Controllers\NotificationController;
@@ -82,6 +83,11 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     // User and Maintenance Staff accounts: ICTC admin only
     Route::middleware('role:accounts')->group(function () {
+        // data backup and restore
+        Route::get('/admin/backup', [BackupController::class, 'index'])->name('admin.backup');
+        Route::get('/admin/backup/download', [BackupController::class, 'download'])->name('admin.backup.download');
+        Route::get('/admin/backup/file/{name}', [BackupController::class, 'file'])->name('admin.backup.file');
+        Route::post('/admin/backup/restore', [BackupController::class, 'restore'])->name('admin.backup.restore');
         Route::get('/admin/accounts/{type}', [AdminAccountController::class, 'index'])
             ->whereIn('type', ['user', 'staff'])->name('admin.accounts');
         Route::post('/admin/accounts/{type}', [AdminAccountController::class, 'save'])

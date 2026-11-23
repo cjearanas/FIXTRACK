@@ -110,7 +110,10 @@
               <span class="d-none d-sm-inline">{{ $me->fullName() }}</span>
             </a>
             <ul class="dropdown-menu dropdown-menu-end">
-              <li><a class="dropdown-item" href="{{ route('account') }}">Account</a></li>
+              <li><a class="dropdown-item" href="{{ route('account', ['tab' => 'password']) }}"><i class="bi bi-key me-1"></i>Change password</a></li>
+              @if ($me->canManageAccounts())
+                <li><a class="dropdown-item" href="{{ route('admin.backup') }}"><i class="bi bi-database me-1"></i>Data backup and restore</a></li>
+              @endif
               @unless ($me->isAdmin())
                 <li><a class="dropdown-item" id="repeatTour" href="{{ route('dashboard', ['tour' => 1]) }}"><i class="bi bi-play-circle me-1"></i>Repeat tutorial</a></li>
               @endunless
