@@ -112,7 +112,7 @@
             <ul class="dropdown-menu dropdown-menu-end">
               <li><a class="dropdown-item" href="{{ route('account', ['tab' => 'password']) }}"><i class="bi bi-key me-1"></i>Change password</a></li>
               @if ($me->canManageAccounts())
-                <li><a class="dropdown-item" href="{{ route('admin.maintenance') }}"><i class="bi bi-tools me-1"></i>Maintenance mode@if (\App\Services\Maintenance::active()) <span class="badge text-bg-warning ms-1">ON</span>@endif</a></li>
+                <li><a class="dropdown-item" href="{{ route('admin.maintenance') }}"><i class="bi bi-tools me-1"></i>Maintenance mode @if (\App\Services\Maintenance::active()) <span class="badge text-bg-warning ms-1">ON</span>@endif</a></li>
                 <li><a class="dropdown-item" href="{{ route('admin.backup') }}"><i class="bi bi-database me-1"></i>Data backup and restore</a></li>
               @endif
               @unless ($me->isAdmin())
