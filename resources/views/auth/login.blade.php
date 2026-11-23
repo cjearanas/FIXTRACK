@@ -50,7 +50,6 @@
         <button type="submit" class="btn btn-signin w-100">Sign in</button>
       </form>
 
-      <p class="login-foot text-center mt-4 mb-0">By signing in you agree to follow the campus rules of the system.</p>
     </div>
   </div>
 
