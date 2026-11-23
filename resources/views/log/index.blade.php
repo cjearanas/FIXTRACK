@@ -118,7 +118,7 @@
             </div>
             <div class="form-check mb-3">
               <input class="form-check-input" type="checkbox" id="rt-audit" checked>
-              <label class="form-check-label" for="rt-audit">Include the audit trail in the printed report</label>
+              <label class="form-check-label" for="rt-audit">Include the audit trail in the report summary</label>
             </div>
             <input type="hidden" name="audit" id="rt-audit-val" value="1">
           </div>
@@ -132,7 +132,7 @@
               </button>
             </div>
             <button type="submit" formaction="{{ route('log.print') }}" formtarget="_blank" class="btn btn-dark">
-              <i class="bi bi-printer me-1"></i>Open printable report
+              <i class="bi bi-printer me-1"></i>View report summary
             </button>
           </div>
         </form>
