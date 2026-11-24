@@ -9,6 +9,7 @@
     @@page { size: A4; margin: 14mm; }
     body { background: #e9ecef; color: #1a2433; font-size: 13px; }
     .sheet { background: #fff; max-width: 960px; margin: 1.25rem auto; padding: 2rem 2.25rem; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+    .rp-letterhead { display: block; width: 100%; max-width: 720px; height: auto; margin: 0 auto .6rem; }
     .rp-head { text-align: center; border-bottom: 2px solid #1a2433; padding-bottom: .75rem; margin-bottom: 1rem; }
     .rp-head .school { font-size: 1rem; font-weight: 700; letter-spacing: .02em; }
     .rp-head .title { font-size: 1.25rem; font-weight: 700; margin-top: .15rem; }
@@ -68,7 +69,7 @@
 
 <div class="sheet">
   <div class="rp-head">
-    <div class="school">Philippine Christian University – Dasmariñas</div>
+    <img src="{{ asset('images/pcu-header.png') }}" alt="Philippine Christian University, Sampaloc I, Dasmariñas, Cavite" class="rp-letterhead">
     <div class="title">FixTrack Maintenance Report</div>
   </div>
 
