@@ -48,7 +48,7 @@
 
 <div class="sheet">
   <div class="rp-head">
-    <img src="{{ asset('images/pcu-header.png') }}" alt="Philippine Christian University, Sampaloc I, Dasmariñas, Cavite" class="rp-letterhead">
+    @include('partials.pcu-header')
     <div class="title">FixTrack Analytics Report</div>
   </div>
 
