@@ -44,7 +44,7 @@
     </div>
 
     <div class="card-body fx-dt">
-      @php $heads = '<th>ID</th><th>Name</th><th>Email</th>' . ($type === 'staff' ? '<th>Department</th><th>Jobs</th>' : '') . '<th>Status</th><th class="text-end">Actions</th>'; @endphp
+      @php $heads = '<th>ID</th><th>Name</th><th>Email</th>' . ($type === 'staff' ? '<th>Department</th><th>Role</th><th>Jobs</th>' : '') . '<th>Status</th><th class="text-end">Actions</th>'; @endphp
       <table class="table table-striped table-hover align-middle w-100" id="acctTable" data-noun="accounts">
         <thead>
           <tr>{!! $heads !!}</tr>
@@ -64,6 +64,7 @@
               <td>{{ $a->email }}</td>
               @if ($type === 'staff')
                 <td>{{ $a->department }}</td>
+                <td>{{ $a->role }}</td>
                 @php $n = $jobs[$a->id] ?? 0; @endphp
                 <td><span class="badge text-bg-{{ $n >= \App\Support\Fx::MAX_ACTIVE_JOBS ? 'danger' : 'secondary' }}">{{ $n }}/{{ \App\Support\Fx::MAX_ACTIVE_JOBS }}</span></td>
               @endif
@@ -159,21 +160,24 @@
             <div class="col-md-2"><label class="form-label small fw-semibold" for="f-mi">M.I.</label>
               <input class="form-control" id="f-mi" name="mi" maxlength="1"></div>
 
-            <div class="col-12"><label class="form-label small fw-semibold" for="f-email">Email address</label>
+            <div class="col-md-6"><label class="form-label small fw-semibold" for="f-email">Email address</label>
               <input type="email" class="form-control" id="f-email" name="email" maxlength="120" required></div>
-
-            <div class="col-md-6"><label class="form-label small fw-semibold" for="f-school_id">{{ $type === 'staff' ? 'Staff ID' : 'User ID' }}</label>
+            <div class="col-md-3"><label class="form-label small fw-semibold" for="f-school_id">{{ $type === 'staff' ? 'Staff ID' : 'User ID' }}</label>
               <input class="form-control" id="f-school_id" name="school_id" maxlength="30" required></div>
-            <div class="col-md-6"><label class="form-label small fw-semibold" for="f-contact">Contact number</label>
+            <div class="col-md-3"><label class="form-label small fw-semibold" for="f-contact">Contact number</label>
               <input class="form-control" id="f-contact" name="contact" maxlength="20"></div>
 
             @if ($type === 'staff')
-              <div class="col-12"><label class="form-label small fw-semibold" for="f-department">Department</label>
+              <div class="col-md-6"><label class="form-label small fw-semibold" for="f-department">Department</label>
                 <select class="form-select" id="f-department" name="department" required>
                   <option value="" disabled selected>Select</option>
                   @foreach ($cfg['departments'] as $d)<option>{{ $d }}</option>@endforeach
-                </select>
-                <div class="form-text">ICTC handles technology concerns, GSO handles the rest.</div></div>
+                </select></div>
+              <div class="col-md-6"><label class="form-label small fw-semibold" for="f-role">Role</label>
+                <select class="form-select" id="f-role" name="role" required>
+                  @foreach ($cfg['roles'] as $r)<option>{{ $r }}</option>@endforeach
+                </select></div>
+              <div class="col-12 form-text mt-1">ICTC handles technology concerns, GSO handles the rest.</div>
             @endif
             <div class="col-12">
               <label class="form-label small fw-semibold" for="f-avatar">Profile picture</label>
