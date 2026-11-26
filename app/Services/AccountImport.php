@@ -14,10 +14,16 @@ class AccountImport
     public const MAX_ROWS = 150;          // bcrypt is slow, and free hosting stops long requests
     public const MAX_BYTES = 1048576;     // 1 MB
 
-    public const HEADERS = ['last_name', 'first_name', 'mi', 'email', 'id', 'department', 'contact', 'role', 'password'];
+    /** The columns of the template: maintenance staff also give their department (ICTC or GSO); users have no department or role */
+    public static function headers(string $type): array
+    {
+        return $type === 'staff'
+            ? ['last_name', 'first_name', 'mi', 'email', 'id', 'department', 'contact', 'password']
+            : ['last_name', 'first_name', 'mi', 'email', 'id', 'contact', 'password'];
+    }
 
     /** Column widths (in characters) for the Excel template, so every column fits what goes in it */
-    private const WIDTHS = [18, 18, 6, 34, 16, 18, 16, 12, 16];
+    private const WIDTHS = ['staff' => [18, 18, 6, 34, 16, 14, 16, 16], 'user' => [18, 18, 6, 34, 16, 16, 16]];
 
     /** header words people may type -> our field name */
     private const ALIASES = [
@@ -39,9 +45,9 @@ class AccountImport
     public static function template(string $type): array
     {
         if (XlsxWriter::available()) {
-            return ['xlsx', XlsxWriter::build([self::HEADERS], 'Accounts', self::MAX_ROWS, self::WIDTHS), true];
+            return ['xlsx', XlsxWriter::build([self::headers($type)], 'Accounts', self::MAX_ROWS, self::WIDTHS[$type === 'staff' ? 'staff' : 'user']), true];
         }
-        return ['csv', "\xEF\xBB\xBF" . self::line(self::HEADERS), false];
+        return ['csv', "\xEF\xBB\xBF" . self::line(self::headers($type)), false];
     }
 
     public static function line(array $cells): string
@@ -149,7 +155,7 @@ class AccountImport
             $key = preg_replace('/[^a-z]/', '', mb_strtolower((string)$h));
             if (isset(self::ALIASES[$key]) && !in_array(self::ALIASES[$key], $map, true)) { $map[$idx] = self::ALIASES[$key]; }
         }
-        foreach (['last_name', 'first_name', 'email', 'school_id', 'department'] as $need) {
+        foreach (array_merge(['last_name', 'first_name', 'email', 'school_id'], $type === 'staff' ? ['department'] : []) as $need) {
             if (!in_array($need, $map, true)) {
                 $res['fatal'] = 'The header row is missing the "' . ($need === 'school_id' ? 'id' : $need) . '" column. Download the template and use its header row.';
                 return $res;
@@ -178,17 +184,15 @@ class AccountImport
             $f['mi'] = mb_strtoupper(mb_substr(trim($f['mi'], ". \t"), 0, 1));
             if (!filter_var($f['email'], FILTER_VALIDATE_EMAIL) || mb_strlen($f['email']) > 120) { $errors[] = 'email is not valid'; }
             if ($f['school_id'] === '' || mb_strlen($f['school_id']) > 30) { $errors[] = $cfg['idLabel'] . ' is missing or too long'; }
-            $dept = $deptByLower[mb_strtolower($f['department'])] ?? null;
-            if ($dept === null) { $errors[] = 'department "' . $f['department'] . '" is not in the list'; }
-            $f['department'] = $dept ?? $f['department'];
-            if (!preg_match('/^[0-9xX+\-\s()]{0,20}$/', $f['contact'])) { $errors[] = 'contact number has invalid characters'; }
-            if ($f['role'] === '') {
-                $f['role'] = $cfg['roles'][0];
+            if ($type === 'staff') {
+                $dept = $deptByLower[mb_strtolower($f['department'])] ?? null;
+                if ($dept === null) { $errors[] = 'department "' . $f['department'] . '" must be ICTC or GSO'; }
+                $f['department'] = $dept ?? $f['department'];
             } else {
-                $role = null;
-                foreach ($cfg['roles'] as $r) { if (strcasecmp($r, $f['role']) === 0) { $role = $r; } }
-                if ($role === null) { $errors[] = 'role must be ' . implode(' or ', $cfg['roles']); } else { $f['role'] = $role; }
+                $f['department'] = '';
             }
+            if (!preg_match('/^[0-9xX+\-\s()]{0,20}$/', $f['contact'])) { $errors[] = 'contact number has invalid characters'; }
+            $f['role'] = $cfg['roles'][0];                                // Staff for maintenance staff, Student for users
             $pw = $f['password']; $generated = false;
             if ($pw === '') { $pw = self::lastNamePassword($f['last_name']); $generated = false; }   // empty password cell: the last name, e.g. Santos
             elseif (strlen($pw) < 8 || !preg_match('/[A-Za-z]/', $pw) || !preg_match('/\d/', $pw)) { $errors[] = 'password needs 8+ characters with a letter and a number'; }

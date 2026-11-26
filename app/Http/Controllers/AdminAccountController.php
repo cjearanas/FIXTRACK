@@ -59,6 +59,11 @@ class AdminAccountController extends Controller
             $f[$k] = trim((string)$request->input($k, ''));
         }
         $f['mi'] = mb_strtoupper(mb_substr($f['mi'], 0, 1));
+        $target0 = $id ? User::find($id) : null;
+        // no Role field any more: maintenance staff are always Staff, and users keep the role they have (new ones are Students)
+        $f['role'] = $type === 'staff' ? 'Staff' : ($target0->role ?? 'Student');
+        // no Department field for users: only maintenance staff pick ICTC or GSO (it decides which concerns they get)
+        if ($type !== 'staff') { $f['department'] = (string)($target0->department ?? ''); }
         $password = (string)$request->input('password', '');
         $errors = [];
 
@@ -79,14 +84,11 @@ class AdminAccountController extends Controller
             $errors[] = 'Please enter a ' . ($type === 'staff' ? 'Staff ID' : 'User ID') . ' (max 30 characters).';
         }
         $keepsOld = $target && $target->department === $f['department'];     // an older department can stay as it is
-        if (!in_array($f['department'], $cfg['departments'], true) && !$keepsOld) {
+        if ($type === 'staff' && !in_array($f['department'], $cfg['departments'], true) && !$keepsOld) {
             $errors[] = 'Please select a department.';
         }
         if (!preg_match('/^[0-9xX+\-\s()]{0,20}$/', $f['contact'])) {
             $errors[] = 'The contact number can only contain digits, spaces and + - ( ).';
-        }
-        if (!in_array($f['role'], $cfg['roles'], true)) {
-            $errors[] = 'Please select a valid role.';
         }
         if (User::where('id', '!=', $id)->whereRaw('lower(email) = ?', [mb_strtolower($f['email'])])->exists()) {
             $errors[] = 'Another account already uses that email.';

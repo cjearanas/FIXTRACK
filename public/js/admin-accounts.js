@@ -32,6 +32,7 @@ document.addEventListener('DOMContentLoaded', function () {
     $('f-id').value = editing ? a.id : 0;
     fields.forEach(function (k) {
       var el = $('f-' + k);
+      if (!el) return;                                  // not every page has every field
       if (k === 'department') {                         // an account may still have an older department
         el.querySelectorAll('option[data-old]').forEach(function (o) { o.remove(); });
         if (a && a.department && !Array.prototype.some.call(el.options, function (o) { return o.value === a.department; })) {
