@@ -112,7 +112,7 @@
         <div class="modal-body">
           <ol class="small ps-3">
             <li class="mb-1">Download the Excel template. Its columns already fit.</li>
-            <li class="mb-1">Fill in one account per row (up to {{ \App\Services\AccountImport::MAX_ROWS }}). Leave <em>password</em> empty to let FixTrack make one.</li>
+            <li class="mb-1">Fill in one account per row (up to {{ \App\Services\AccountImport::MAX_ROWS }}). Leave <em>password</em> empty and the password becomes the last name with a capital first letter (for example <strong>Santos</strong>).</li>
             <li class="mb-1">Save it and choose the file below. Excel (.xlsx) or .csv both work.</li>
           </ol>
           <a class="btn btn-outline-primary btn-sm mb-3" href="{{ route('admin.accounts.template', ['type' => $type]) }}">

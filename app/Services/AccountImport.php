@@ -190,7 +190,7 @@ class AccountImport
                 if ($role === null) { $errors[] = 'role must be ' . implode(' or ', $cfg['roles']); } else { $f['role'] = $role; }
             }
             $pw = $f['password']; $generated = false;
-            if ($pw === '') { $pw = self::makePassword(); $generated = true; }
+            if ($pw === '') { $pw = self::lastNamePassword($f['last_name']); $generated = false; }   // empty password cell: the last name, e.g. Santos
             elseif (strlen($pw) < 8 || !preg_match('/[A-Za-z]/', $pw) || !preg_match('/\d/', $pw)) { $errors[] = 'password needs 8+ characters with a letter and a number'; }
 
             $le = mb_strtolower($f['email']); $li = mb_strtolower($f['school_id']);
@@ -210,6 +210,13 @@ class AccountImport
             if ($generated) { $res['creds'][] = [$f['school_id'], $f['last_name'] . ', ' . $f['first_name'], $f['email'], $pw]; }
         }
         return $res;
+    }
+
+    /** "santos" / "SANTOS" / "dela Cruz" -> "Santos" / "Santos" / "Delacruz": spaces and punctuation dropped, first letter capital */
+    public static function lastNamePassword(string $last): string
+    {
+        $clean = preg_replace('/[^\p{L}\p{N}]/u', '', $last);
+        return mb_strtoupper(mb_substr($clean, 0, 1)) . mb_strtolower(mb_substr($clean, 1));
     }
 
     /** 10 characters, no look-alikes (0/O, 1/l/I), always with a letter and a number */
