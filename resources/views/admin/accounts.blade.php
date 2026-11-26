@@ -6,11 +6,37 @@
 
   @include('partials.flash')
 
+  @if ($importResult)
+    <div class="alert alert-{{ $importResult['created'] ? 'success' : 'warning' }} mb-3" role="alert">
+      <div class="fw-semibold mb-1"><i class="bi bi-file-earmark-check me-1"></i>
+        {{ $importResult['created'] }} of {{ $importResult['total'] }} accounts created{{ count($importResult['skipped']) ? ', ' . count($importResult['skipped']) . ' skipped' : '' }}.
+      </div>
+      @if ($importResult['token'])
+        <p class="small mb-2">Some rows had no password, so FixTrack made one for each. Download the list now and hand it out. <strong>It can only be downloaded once.</strong></p>
+        <a class="btn btn-sm btn-success mb-2" href="{{ route('admin.accounts.passwords', ['type' => $type, 'token' => $importResult['token']]) }}">
+          <i class="bi bi-download me-1"></i>Download the passwords
+        </a>
+      @endif
+      @if (count($importResult['skipped']))
+        <div class="small fw-semibold mt-1">Skipped rows (fix them in the file and import again):</div>
+        <ul class="small mb-0 ps-3">
+          @foreach (array_slice($importResult['skipped'], 0, 50) as $sk)
+            <li>Row {{ $sk['row'] }} ({{ $sk['who'] }}): {{ $sk['why'] }}</li>
+          @endforeach
+          @if (count($importResult['skipped']) > 50)<li>and {{ count($importResult['skipped']) - 50 }} more.</li>@endif
+        </ul>
+      @endif
+    </div>
+  @endif
+
   <div class="card">
     <div class="card-header bg-dark text-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
       <span class="fw-semibold">{{ $cfg['title'] }} <span class="badge text-bg-secondary ms-1">{{ $accounts->count() }}</span></span>
 
       <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-light btn-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#importModal">
+          <i class="bi bi-file-earmark-arrow-up me-1"></i>Import CSV
+        </button>
         <button type="button" class="btn btn-primary btn-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#accountModal">
           <i class="bi bi-plus-lg me-1"></i>Add account
         </button>
@@ -72,6 +98,41 @@
 @endsection
 
 @section('modals')
+  <!-- ============ Import CSV modal ============ -->
+  <div class="modal fade" id="importModal" tabindex="-1" aria-labelledby="importModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form method="post" action="{{ route('admin.accounts.import', ['type' => $type]) }}" class="modal-content" enctype="multipart/form-data"
+            data-confirm="Create the accounts in this file? Rows with a problem are skipped and listed, and nothing is changed for accounts that already exist."
+            data-confirm-title="Import accounts?" data-confirm-yes="Yes, import">
+        @csrf
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title" id="importModalTitle">Import {{ strtolower($cfg['title']) }} accounts from CSV</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <ol class="small ps-3">
+            <li class="mb-1">Download the template and open it in Excel.</li>
+            <li class="mb-1">Fill in one account per row (up to {{ \App\Services\AccountImport::MAX_ROWS }}). Leave <em>password</em> empty to let FixTrack make one.</li>
+            <li class="mb-1">Save it as <strong>CSV</strong> and choose it below.</li>
+          </ol>
+          <a class="btn btn-outline-primary btn-sm mb-3" href="{{ route('admin.accounts.template', ['type' => $type]) }}">
+            <i class="bi bi-download me-1"></i>Download the template
+          </a>
+          <div class="small text-body-secondary mb-3">
+            Columns: last_name, first_name, mi, email, id ({{ $type === 'staff' ? 'Staff ID' : 'User ID' }}), department, contact, role, password.
+            Department must be one of: {{ implode(', ', $cfg['departments']) }}. Role: {{ implode(' or ', $cfg['roles']) }}{{ $type === 'staff' ? '' : ' (empty means Student)' }}.
+          </div>
+          <label class="form-label small fw-semibold" for="import-csv">CSV file</label>
+          <input type="file" class="form-control" id="import-csv" name="csv" accept=".csv,text/csv" required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Import accounts</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ============ Add / Edit modal ============ -->
   <div class="modal fade" id="accountModal" tabindex="-1" aria-labelledby="accountModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">

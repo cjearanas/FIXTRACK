@@ -97,6 +97,12 @@ Route::middleware(['auth', 'active', 'maintenance'])->group(function () {
             ->whereIn('type', ['user', 'staff'])->name('admin.accounts');
         Route::post('/admin/accounts/{type}', [AdminAccountController::class, 'save'])
             ->whereIn('type', ['user', 'staff'])->name('admin.accounts.save');
+        Route::get('/admin/accounts/{type}/template', [AdminAccountController::class, 'template'])
+            ->whereIn('type', ['user', 'staff'])->name('admin.accounts.template');
+        Route::post('/admin/accounts/{type}/import', [AdminAccountController::class, 'import'])
+            ->whereIn('type', ['user', 'staff'])->name('admin.accounts.import');
+        Route::get('/admin/accounts/{type}/passwords/{token}', [AdminAccountController::class, 'credentials'])
+            ->whereIn('type', ['user', 'staff'])->name('admin.accounts.passwords');
         Route::post('/admin/accounts/{type}/{id}/toggle', [AdminAccountController::class, 'toggle'])
             ->whereIn('type', ['user', 'staff'])->whereNumber('id')->name('admin.accounts.toggle');
 

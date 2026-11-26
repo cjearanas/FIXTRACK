@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\AccountImport;
 use App\Services\ReportService;
 use App\Services\Uploads;
 use App\Support\Fx;
@@ -45,6 +46,7 @@ class AdminAccountController extends Controller
             'jobs'        => $jobs,
             'old'         => session('old_account'),
             'errorsList'  => array_unique((array)session('account_errors', [])),
+            'importResult' => session('import_result'),
         ]);
     }
 
@@ -130,6 +132,60 @@ class AdminAccountController extends Controller
             $msg = 'Account created.';
         }
         return redirect()->route('admin.accounts', ['type' => $type])->with('flash', ['type' => 'success', 'msg' => $msg]);
+    }
+
+    /** The sample CSV to fill in */
+    public function template(string $type)
+    {
+        return response(AccountImport::template($type), 200, [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="fixtrack-' . $type . '-accounts-template.csv"',
+        ]);
+    }
+
+    /** Mass registration from a CSV file */
+    public function import(Request $request, string $type)
+    {
+        $back = redirect()->route('admin.accounts', ['type' => $type]);
+        $file = $request->file('csv');
+        if (!$file || !$file->isValid()) {
+            return $back->with('flash', ['type' => 'danger', 'msg' => 'Please choose a CSV file.']);
+        }
+        if (!preg_match('/\.(csv|txt)$/i', $file->getClientOriginalName()) || $file->getSize() > AccountImport::MAX_BYTES) {
+            return $back->with('flash', ['type' => 'danger', 'msg' => 'Please choose a .csv file smaller than 1 MB.']);
+        }
+
+        $res = AccountImport::run($type, $file->getRealPath());
+        if ($res['fatal']) {
+            return $back->with('flash', ['type' => 'danger', 'msg' => $res['fatal']]);
+        }
+
+        // generated passwords: kept in a one-time file, so the admin can hand them out (never shown again)
+        $token = null;
+        if ($res['creds']) {
+            $dir = storage_path('app/imports');
+            if (!is_dir($dir)) { @mkdir($dir, 0775, true); }
+            foreach (glob($dir . '/*.csv') ?: [] as $old) { if (filemtime($old) < time() - 86400) { @unlink($old); } }
+            $token = bin2hex(random_bytes(16));
+            $csv = "\xEF\xBB\xBF" . AccountImport::line(['ID', 'Name', 'Email', 'Temporary password']);
+            foreach ($res['creds'] as $r) { $csv .= AccountImport::line($r); }
+            file_put_contents($dir . '/' . $token . '.csv', $csv);
+        }
+
+        return $back->with('import_result', [
+            'created' => $res['created'], 'total' => $res['total'], 'skipped' => $res['skipped'], 'token' => $token,
+        ]);
+    }
+
+    /** One-time download of the generated passwords */
+    public function credentials(Request $request, string $type, string $token)
+    {
+        $path = storage_path('app/imports/' . $token . '.csv');
+        if (!preg_match('/^[a-f0-9]{32}$/', $token) || !is_file($path)) {
+            return redirect()->route('admin.accounts', ['type' => $type])
+                ->with('flash', ['type' => 'danger', 'msg' => 'That password file is no longer available.']);
+        }
+        return response()->download($path, 'fixtrack-new-account-passwords.csv', ['Content-Type' => 'text/csv'])->deleteFileAfterSend(true);
     }
 
     public function toggle(Request $request, string $type, int $id)
