@@ -138,27 +138,47 @@
         t: { en: 'Your account', fil: 'Iyong account' },
         x: { en: 'Change your picture or password here, or log out. You can play this tour again anytime from this menu: Repeat tutorial.',
              fil: 'Dito mo mapapalitan ang larawan o password, o mag-log out. Maaari mong ulitin ang tour na ito anumang oras sa menu na ito: Repeat tutorial.' } },
+      { sel: '[data-tour="available"]', free: true, nav: true,
+        t: { en: 'Try it: Available Tasks', fil: 'Subukan: Available Tasks' },
+        x: { en: 'Click this box and the tour will continue there with a practice task. You will take it, finish it and mark it as resolved. Nothing is saved.',
+             fil: 'I-click ang kahon na ito at magpapatuloy ang tour doon na may pagsasanay na gawain. Kukunin mo ito, tatapusin at mamarkahan bilang resolved. Walang mase-save.' },
+        h: { en: 'Click Available Tasks to practice, or press Next to skip.', fil: 'I-click ang Available Tasks para magsanay, o pindutin ang Next para lumaktaw.' } },
       { sel: null,
         t: { en: 'You are all set!', fil: 'Handa ka na!' },
         x: { en: 'Open Available Tasks to find your first job.',
              fil: 'Buksan ang Available Tasks para maghanap ng una mong gawain.' } }
     ], log: [
       { sel: '[data-tour="log-head"]',
-        t: { en: 'Maintenance Log', fil: 'Maintenance Log' },
-        x: { en: 'The reports for your office. The Assigned Task view shows only the tasks that are yours.',
-             fil: 'Ang mga report para sa opisina mo. Ipinapakita ng Assigned Task ang mga gawaing sa iyo lamang.' } },
+        t: { en: 'Available and Assigned tasks', fil: 'Available at Assigned na gawain' },
+        x: { en: 'Available Tasks are reports nobody has taken yet. Assigned Task shows only the jobs that are yours. Let us practice with a sample task. It is only practice, so nothing is saved.',
+             fil: 'Ang Available Tasks ay mga report na wala pang kumukuha. Ang Assigned Task ay ang mga gawaing sa iyo lamang. Magsanay tayo sa isang halimbawang gawain. Pagsasanay lang ito, kaya walang mase-save.' } },
       { sel: '[data-tour="log-tabs"]',
         t: { en: 'Filter by status', fil: 'I-filter ayon sa status' },
         x: { en: 'Use the tabs to see only Under Review, In Progress or Resolved reports.',
              fil: 'Gamitin ang mga tab para makita lamang ang mga report na Under Review, In Progress o Resolved.' } },
-      { sel: '[data-tour="log-table"]',
-        t: { en: 'Open a report', fil: 'Buksan ang report' },
-        x: { en: 'Click a row to see the photos and details. If nobody has taken it yet, press Take this task. The admin approves your request.',
-             fil: 'I-click ang hanay para makita ang mga larawan at detalye. Kung wala pang kumukuha, pindutin ang Take this task. Aaprubahan ng admin ang hiling mo.' } },
-      { sel: null,
-        t: { en: 'Finishing a task', fil: 'Pagtatapos ng gawain' },
-        x: { en: 'When the work is done, open your task and press Mark as resolved. Add remarks and a photo or video of the finished work.',
-             fil: 'Kapag tapos na ang trabaho, buksan ang gawain at pindutin ang Mark as resolved. Magdagdag ng remarks at larawan o video ng natapos na trabaho.' } }
+      { sel: '#fxPractice .fxp-row', act: true, u: 'pOpen', enter: function () { P.set('closed'); },
+        t: { en: 'Step 1: Open a task', fil: 'Hakbang 1: Buksan ang gawain' },
+        x: { en: 'This sample task is open and nobody has taken it. Click it to see its details, just like a real task in the list.',
+             fil: 'Bukas ang halimbawang gawain at wala pang kumukuha. I-click ito para makita ang detalye, tulad ng totoong gawain sa listahan.' },
+        h: { en: 'Click the task to open it.', fil: 'I-click ang gawain para buksan.' } },
+      { sel: '#fxp-take', act: true, u: 'pTake', enter: function () { P.set('open'); },
+        t: { en: 'Step 2: Take this task', fil: 'Hakbang 2: Kunin ang gawain' },
+        x: { en: 'Press Take this task, then confirm. This only sends a request. The task becomes yours after the admin approves it.',
+             fil: 'Pindutin ang Take this task, tapos i-confirm. Hiling lang ito. Magiging iyo ang gawain kapag inaprubahan ng admin.' },
+        h: { en: 'Press Take this task, then confirm.', fil: 'Pindutin ang Take this task, tapos i-confirm.' } },
+      { sel: '#fxPractice', enter: function () { P.set('requested'); },
+        t: { en: 'Waiting for the admin', fil: 'Hinihintay ang admin' },
+        x: { en: 'Your request goes to the admin. When it is approved, the task moves to Assigned Task and becomes In Progress. You get a notification either way. Press Next to see the approved task.',
+             fil: 'Napupunta sa admin ang hiling mo. Kapag naaprubahan, lilipat ang gawain sa Assigned Task at magiging In Progress. May notification ka sa alinmang kaso. Pindutin ang Next para makita ang naaprubahang gawain.' } },
+      { sel: '#fxp-resolve', act: true, u: 'pResolve', enter: function () { P.set('assigned'); },
+        t: { en: 'Step 3: Mark as resolved', fil: 'Hakbang 3: Markahan bilang resolved' },
+        x: { en: 'This task is now in your Assigned Task. After you fix the problem, press Mark as resolved, write your remarks, add a photo or video of the finished work, and confirm.',
+             fil: 'Nasa Assigned Task mo na ang gawain. Pagkatapos mong ayusin ang problema, pindutin ang Mark as resolved, isulat ang remarks, magdagdag ng larawan o video ng natapos na trabaho, at i-confirm.' },
+        h: { en: 'Press Mark as resolved and fill in the popup.', fil: 'Pindutin ang Mark as resolved at punan ang popup.' } },
+      { sel: '#fxPractice', enter: function () { P.set('pending'); },
+        t: { en: 'The admin confirms', fil: 'Kukumpirmahin ng admin' },
+        x: { en: 'The admin checks your proof. If it is good, the task becomes Resolved. If not, it is sent back to you with a note so you can fix it and mark it resolved again.',
+             fil: 'Susuriin ng admin ang patunay mo. Kung maayos, magiging Resolved ang gawain. Kung hindi, ibabalik ito sa iyo na may tala para maayos mo at maimarkahan ulit na resolved.' } }
     ] }
   };
 
@@ -227,8 +247,91 @@
     item:        function () { var e = document.querySelector('#item'); return !e || e.hidden || $v('#item') !== ''; },
     description: function () { return $v('#description') !== ''; },
     queued:      function () { var c = document.getElementById('receiptCount'); return !!c && parseInt(c.textContent, 10) > 0; },
-    files:       function () { return document.querySelectorAll('#fileList li').length > 0; }
+    files:       function () { return document.querySelectorAll('#fileList li').length > 0; },
+    pOpen:       function () { return P.state !== 'closed'; },
+    pTake:       function () { return P.state === 'requested' || P.state === 'assigned' || P.state === 'pending'; },
+    pResolve:    function () { return P.state === 'pending'; }
   };
+
+  // ---- practice task for the maintenance staff tour (never sent to the server) ----
+  var P = {
+    state: 'closed', box: null,
+    build: function () {
+      if (P.box || cfg.role !== 'staff' || cfg.page !== 'log') { return; }
+      var anchor = document.querySelector('[data-tour="log-head"]');
+      var card = anchor && anchor.closest('.card');
+      if (!card) { return; }
+      var d = document.createElement('div');
+      d.id = 'fxPractice'; d.className = 'card border-warning mb-3';
+      d.innerHTML =
+        '<div class="card-header bg-warning-subtle d-flex flex-wrap justify-content-between align-items-center gap-2">' +
+          '<span class="fw-semibold"><i class="bi bi-mortarboard me-1"></i>Practice task</span>' +
+          '<span class="badge text-bg-warning">Practice only: nothing is saved</span></div>' +
+        '<div class="card-body">' +
+          '<div class="fxp-row d-flex flex-wrap gap-3 align-items-center border rounded p-2" role="button" tabindex="0" style="cursor:pointer">' +
+            '<code>PRACTICE-001</code><span>Room 201, Main Building</span><span>Electrical &middot; Light / Bulb</span>' +
+            '<span class="badge text-bg-warning ms-auto" id="fxp-badge">Under Review</span></div>' +
+          '<div id="fxp-detail" hidden class="mt-3">' +
+            '<p class="mb-2"><strong>Problem:</strong> The light in this room does not turn on.</p>' +
+            '<div class="alert alert-info py-2 mb-2" id="fxp-text"></div>' +
+            '<div id="fxp-btns" class="d-flex flex-wrap gap-2"></div></div></div>';
+      card.parentNode.insertBefore(d, card);
+      P.box = d;
+      d.querySelector('.fxp-row').addEventListener('click', function () { if (P.state === 'closed') { P.set('open'); } });
+      d.querySelector('.fxp-row').addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && P.state === 'closed') { e.preventDefault(); P.set('open'); } });
+    },
+    destroy: function () { if (P.box) { P.box.remove(); P.box = null; } P.state = 'closed'; },
+    btn: function (id, label, cls, fn) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.id = id; b.className = 'btn btn-sm ' + cls; b.textContent = label;
+      if (fn) { b.addEventListener('click', fn); } else { b.disabled = true; }
+      document.getElementById('fxp-btns').appendChild(b);
+    },
+    set: function (st) {
+      if (!P.box) { return; }
+      P.state = st;
+      var det = document.getElementById('fxp-detail'), txt = document.getElementById('fxp-text'), badge = document.getElementById('fxp-badge');
+      document.getElementById('fxp-btns').innerHTML = '';
+      det.hidden = st === 'closed';
+      badge.textContent = (st === 'assigned' || st === 'pending') ? 'In Progress' : 'Under Review';
+      badge.className = 'badge ms-auto ' + ((st === 'assigned' || st === 'pending') ? 'text-bg-primary' : 'text-bg-warning');
+      if (st === 'open') {
+        txt.textContent = 'This task is open. You can ask to take it, and the admin will confirm.';
+        P.btn('fxp-take', 'Take this task', 'btn-primary', P.take);
+      } else if (st === 'requested') {
+        txt.textContent = 'You asked to take this task. Waiting for the admin to approve.';
+        P.btn('fxp-cancel', 'Cancel request', 'btn-outline-secondary');
+      } else if (st === 'assigned') {
+        txt.textContent = 'Finished the work? Mark it as resolved and the admin will confirm it.';
+        P.btn('fxp-resolve', 'Mark as resolved', 'btn-success', P.resolve);
+      } else if (st === 'pending') {
+        txt.textContent = 'You marked this task as resolved. Waiting for the admin to confirm.';
+      }
+    },
+    take: function () {
+      var q = window.fxConfirm ? window.fxConfirm({ text: 'Ask to take PRACTICE-001? It only becomes yours after the admin approves it.' }) : Promise.resolve(true);
+      q.then(function (ok) { if (ok) { P.set('requested'); } });
+    },
+    resolve: function () {
+      var html =
+        '<p class="small text-body-secondary mb-2">The admin has to confirm it before it is closed.</p>' +
+        '<textarea id="sw-remarks" class="form-control mb-2" rows="3" maxlength="1000" placeholder="Remarks: what was done to fix the problem?"></textarea>' +
+        '<div class="text-start small fw-semibold mb-1">Photo or video of the finished work</div>' +
+        '<input type="file" id="sw-proof" class="form-control" multiple accept="image/*,video/*">';
+      var q = window.fxConfirm ? window.fxConfirm({
+        title: 'Mark PRACTICE-001 as resolved?', html: html, yes: 'Yes, mark as resolved',
+        preConfirm: function () {
+          var rem = document.getElementById('sw-remarks').value.trim(), fs = document.getElementById('sw-proof').files, msg = '';
+          if (!rem) { msg = 'Please write your remarks about the work done.'; }
+          else if (!fs.length) { msg = 'Please add a photo or video of the finished work.'; }
+          if (msg) { Swal.showValidationMessage(msg); return false; }
+          return true;
+        }
+      }) : Promise.resolve(true);
+      q.then(function (ok) { if (ok) { P.set('pending'); } });
+    }
+  };
+
   var steps = (T[cfg.role] || T.user)[cfg.page];
   if (!steps) { return; }
   var base = steps;
@@ -263,6 +366,7 @@
     window.removeEventListener('scroll', place, true);
     document.removeEventListener('keydown', onKey);
     if (els) { els.block.remove(); els.hole.remove(); els.card.remove(); els = null; }
+    P.destroy();
     document.body.classList.remove('fxt-on');
   }
 
@@ -279,8 +383,8 @@
   var END_STAFF = {
     dashboard: { en: ['You\u2019re all set!', 'You now know where to find your assigned tasks and the available ones. You can repeat this tour anytime from the account menu.', 'Got it'],
                  fil: ['Handa ka na!', 'Alam mo na kung saan makikita ang mga naka-assign sa iyo at ang mga available na gawain. Puwede mong ulitin ang tour na ito anumang oras sa account menu.', 'Sige'] },
-    log:       { en: ['You\u2019re all set!', 'You now know how to follow and update your tasks in the Maintenance Log. You can repeat this tour anytime from the account menu.', 'Got it'],
-                 fil: ['Handa ka na!', 'Alam mo na kung paano subaybayan at i-update ang mga gawain mo sa Maintenance Log. Puwede mong ulitin ang tour na ito anumang oras sa account menu.', 'Sige'] }
+    log:       { en: ['You\u2019re now ready for your first task!', 'That was only practice, so nothing was saved. Open Available Tasks and take a real task. You can repeat this tour anytime from the account menu.', 'Got it'],
+                 fil: ['Handa ka na para sa una mong gawain!', 'Pagsasanay lang iyon, kaya walang na-save. Buksan ang Available Tasks at kumuha ng totoong gawain. Puwede mong ulitin ang tour na ito anumang oras sa account menu.', 'Sige'] }
   };
   function finish() {
     close();
@@ -340,6 +444,7 @@
 
   function render() {
     var s = steps[i], u = UI[lang], last = i === steps.length - 1;
+    if (s.enter) { s.enter(); }
     var dots = '';
     for (var k = 0; k < steps.length; k++) { dots += '<i class="' + (k === i ? 'on' : '') + '"></i>'; }
     els.card.innerHTML =
@@ -404,6 +509,7 @@
   function start() {
     if (els) { return; }
     steps = base; i = 0;
+    P.build();
     els = { block: el('div', 'fxt-block'), hole: el('div', 'fxt-hole'), card: el('div', 'fxt-card') };
     els.card.setAttribute('role', 'dialog'); els.card.setAttribute('aria-live', 'polite');
     document.body.appendChild(els.block); document.body.appendChild(els.hole); document.body.appendChild(els.card);
@@ -414,6 +520,16 @@
     poll = setInterval(watch, 300);
     render();
   }
+
+  // a step marked nav: clicking the real link carries the tour to the next page
+  document.addEventListener('click', function (e) {
+    if (!els || !steps[i] || !steps[i].nav || !e.target.closest) { return; }
+    var a = e.target.closest(steps[i].sel);
+    if (!a || !a.href) { return; }
+    e.preventDefault();
+    var u = new URL(a.href, location.href); u.searchParams.set('tour', '1');
+    location.href = u.toString();
+  }, true);
 
   window.FxTour = { start: start };
 
@@ -428,7 +544,7 @@
       });
     }
     if (cfg.replay) {
-      try { history.replaceState(null, '', location.pathname); } catch (e) {}
+      try { var q = new URLSearchParams(location.search); q.delete('tour'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q.toString() : '')); } catch (e) {}
       setTimeout(start, 300);
     } else if (cfg.auto) {
       setTimeout(start, 700);
