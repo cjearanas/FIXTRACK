@@ -6,7 +6,7 @@ use App\Models\User;
 use App\Support\Fx;
 
 /**
- * Mass registration: reads a CSV file of accounts and creates the good rows.
+ * Mass registration: reads an Excel (.xlsx) or CSV file of accounts and creates the good rows.
  * Rows that cannot be created are skipped and listed with the reason, so nothing is half-saved by mistake.
  */
 class AccountImport
@@ -15,6 +15,9 @@ class AccountImport
     public const MAX_BYTES = 1048576;     // 1 MB
 
     public const HEADERS = ['last_name', 'first_name', 'mi', 'email', 'id', 'department', 'contact', 'role', 'password'];
+
+    /** Column widths (in characters) for the Excel template, so every column fits what goes in it */
+    private const WIDTHS = [18, 18, 6, 34, 16, 18, 16, 12, 16];
 
     /** header words people may type -> our field name */
     private const ALIASES = [
@@ -29,16 +32,16 @@ class AccountImport
         'password' => 'password',
     ];
 
-    /** The sample file the admin downloads and fills in */
-    public static function template(string $type): string
+    /**
+     * The empty template the admin downloads and fills in: an Excel file with fitted columns (CSV if the server cannot zip).
+     * @return array{0:string,1:string,2:bool} extension, file path (or CSV text), is it a file path
+     */
+    public static function template(string $type): array
     {
-        $rows = [self::HEADERS];
-        $rows[] = $type === 'staff'
-            ? ['Dela Cruz', 'Juan', 'R', 'juan.delacruz@example.com', 'S-0001', 'GSO', '09171234567', 'Staff', '']
-            : ['Santos', 'Maria', 'L', 'maria.santos@example.com', '2024-00001', 'CET', '09171234567', 'Student', ''];
-        $out = "\xEF\xBB\xBF";                                            // BOM so Excel shows ñ and accents correctly
-        foreach ($rows as $r) { $out .= self::line($r); }
-        return $out;
+        if (XlsxWriter::available()) {
+            return ['xlsx', XlsxWriter::build([self::HEADERS], 'Accounts', self::MAX_ROWS, self::WIDTHS), true];
+        }
+        return ['csv', "\xEF\xBB\xBF" . self::line(self::HEADERS), false];
     }
 
     public static function line(array $cells): string
@@ -51,25 +54,98 @@ class AccountImport
         return $s;
     }
 
+    /** Reads the file into rows: [[row number, [cells]], ...] with empty rows left out. */
+    public static function read(string $path, string $ext): array
+    {
+        return strtolower($ext) === 'xlsx' ? self::readXlsx($path) : self::readCsv($path);
+    }
+
+    private static function readCsv(string $path): array
+    {
+        $text = (string)@file_get_contents($path);
+        if (str_starts_with($text, "\xEF\xBB\xBF")) { $text = substr($text, 3); }
+        if (!mb_check_encoding($text, 'UTF-8')) { $text = mb_convert_encoding($text, 'UTF-8', 'Windows-1252'); }   // Excel "CSV" saved with ANSI
+        $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $text));
+        $first = '';
+        foreach ($lines as $l) { if (trim($l, " \t,;") !== '') { $first = $l; break; } }
+        $delim = substr_count($first, ';') > substr_count($first, ',') ? ';' : ',';
+        $rows = [];
+        foreach ($lines as $n => $l) {
+            if (trim($l, " \t,;") === '') { continue; }
+            $rows[] = [$n + 1, array_map('trim', str_getcsv($l, $delim, '"', ''))];
+        }
+        return $rows;
+    }
+
+    private static function readXlsx(string $path): array
+    {
+        if (!class_exists(\ZipArchive::class)) { return []; }
+        $zip = new \ZipArchive();
+        if ($zip->open($path) !== true) { return []; }
+        $shared = [];
+        $ss = $zip->getFromName('xl/sharedStrings.xml');
+        if ($ss !== false) {
+            $x = @simplexml_load_string($ss);
+            if ($x) {
+                foreach ($x->si as $si) {
+                    $t = '';
+                    if (isset($si->t)) { $t = (string)$si->t; }
+                    else { foreach ($si->r as $r) { $t .= (string)$r->t; } }
+                    $shared[] = $t;
+                }
+            }
+        }
+        $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
+        if ($sheet === false) {                      // the first sheet may have another file name
+            for ($k = 0; $k < $zip->numFiles; $k++) {
+                $nm = $zip->getNameIndex($k);
+                if (preg_match('#^xl/worksheets/[^/]+\.xml$#', $nm)) { $sheet = $zip->getFromIndex($k); break; }
+            }
+        }
+        $zip->close();
+        $x = $sheet ? @simplexml_load_string($sheet) : false;
+        if (!$x) { return []; }
+        $rows = [];
+        foreach ($x->sheetData->row as $row) {
+            $cells = [];
+            foreach ($row->c as $c) {
+                $col = 0;
+                foreach (str_split(preg_replace('/[^A-Z]/', '', strtoupper((string)$c['r']))) as $ch) { $col = $col * 26 + (ord($ch) - 64); }
+                $col = max(0, $col - 1);
+                $t = (string)$c['t'];
+                if ($t === 's') {
+                    $v = $shared[(int)$c->v] ?? '';
+                } elseif ($t === 'inlineStr') {
+                    $v = isset($c->is->t) ? (string)$c->is->t : '';
+                    if ($v === '' && isset($c->is->r)) { foreach ($c->is->r as $r) { $v .= (string)$r->t; } }
+                } else {
+                    $v = (string)$c->v;
+                    if ($t === '' && is_numeric($v) && stripos($v, 'E') !== false) { $v = rtrim(rtrim(number_format((float)$v, 10, '.', ''), '0'), '.'); }
+                }
+                $cells[$col] = trim($v);
+            }
+            if (!$cells) { continue; }
+            $out = [];
+            for ($k = 0; $k <= max(array_keys($cells)); $k++) { $out[$k] = $cells[$k] ?? ''; }
+            if (trim(implode('', $out)) === '') { continue; }
+            $rows[] = [(int)$row['r'], $out];
+        }
+        return $rows;
+    }
+
     /** @return array{created:int, total:int, skipped:array, creds:array, fatal:?string} */
-    public static function run(string $type, string $path): array
+    public static function run(string $type, string $path, string $ext = 'csv'): array
     {
         $res = ['created' => 0, 'total' => 0, 'skipped' => [], 'creds' => [], 'fatal' => null];
         $cfg = $type === 'staff'
             ? ['roles' => Fx::ROLES_STAFF, 'departments' => Fx::DEPARTMENTS_STAFF, 'idLabel' => 'Staff ID']
             : ['roles' => Fx::ROLES_USER, 'departments' => Fx::DEPARTMENTS, 'idLabel' => 'User ID'];
 
-        $text = (string)@file_get_contents($path);
-        if (str_starts_with($text, "\xEF\xBB\xBF")) { $text = substr($text, 3); }
-        if (!mb_check_encoding($text, 'UTF-8')) { $text = mb_convert_encoding($text, 'UTF-8', 'Windows-1252'); }   // Excel "CSV" saved with ANSI
-        $text = str_replace(["\r\n", "\r"], "\n", $text);
-        $lines = array_values(array_filter(explode("\n", $text), fn($l) => trim($l, " \t,;") !== ''));
-        if (count($lines) < 2) { $res['fatal'] = 'The file is empty. It needs a header row and at least one account.'; return $res; }
+        $table = self::read($path, $ext);
+        if (count($table) < 2) { $res['fatal'] = 'The file is empty. It needs a header row and at least one account.'; return $res; }
 
-        $delim = substr_count($lines[0], ';') > substr_count($lines[0], ',') ? ';' : ',';
-        $head = str_getcsv($lines[0], $delim, '"', '');
         $map = [];
-        foreach ($head as $idx => $h) {
+        foreach ($table[0][1] as $idx => $h) {
             $key = preg_replace('/[^a-z]/', '', mb_strtolower((string)$h));
             if (isset(self::ALIASES[$key]) && !in_array(self::ALIASES[$key], $map, true)) { $map[$idx] = self::ALIASES[$key]; }
         }
@@ -79,8 +155,8 @@ class AccountImport
                 return $res;
             }
         }
-        if (count($lines) - 1 > self::MAX_ROWS) {
-            $res['fatal'] = 'The file has ' . (count($lines) - 1) . ' accounts. Please split it into files of ' . self::MAX_ROWS . ' accounts or fewer.';
+        if (count($table) - 1 > self::MAX_ROWS) {
+            $res['fatal'] = 'The file has ' . (count($table) - 1) . ' accounts. Please split it into files of ' . self::MAX_ROWS . ' accounts or fewer.';
             return $res;
         }
         @set_time_limit(180);
@@ -89,12 +165,11 @@ class AccountImport
         foreach ($cfg['departments'] as $d) { $deptByLower[mb_strtolower($d)] = $d; }
         $seenEmail = []; $seenId = [];
 
-        for ($n = 1; $n < count($lines); $n++) {
-            $cells = str_getcsv($lines[$n], $delim, '"', '');
+        for ($n = 1; $n < count($table); $n++) {
+            [$rowNo, $cells] = $table[$n];                                // the row number the admin sees in Excel
             $f = ['last_name' => '', 'first_name' => '', 'mi' => '', 'email' => '', 'school_id' => '', 'department' => '', 'contact' => '', 'role' => '', 'password' => ''];
             foreach ($map as $idx => $field) { $f[$field] = trim((string)($cells[$idx] ?? '')); }
             $res['total']++;
-            $rowNo = $n + 1;                                              // the number the admin sees in Excel
             $who = trim($f['last_name'] . ', ' . $f['first_name'], ' ,');
             $errors = [];
 

@@ -35,7 +35,7 @@
 
       <div class="d-flex flex-wrap gap-2">
         <button type="button" class="btn btn-light btn-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#importModal">
-          <i class="bi bi-file-earmark-arrow-up me-1"></i>Import CSV
+          <i class="bi bi-file-earmark-arrow-up me-1"></i>Import accounts
         </button>
         <button type="button" class="btn btn-primary btn-sm text-nowrap" data-bs-toggle="modal" data-bs-target="#accountModal">
           <i class="bi bi-plus-lg me-1"></i>Add account
@@ -98,7 +98,7 @@
 @endsection
 
 @section('modals')
-  <!-- ============ Import CSV modal ============ -->
+  <!-- ============ Import accounts modal ============ -->
   <div class="modal fade" id="importModal" tabindex="-1" aria-labelledby="importModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <form method="post" action="{{ route('admin.accounts.import', ['type' => $type]) }}" class="modal-content" enctype="multipart/form-data"
@@ -106,14 +106,14 @@
             data-confirm-title="Import accounts?" data-confirm-yes="Yes, import">
         @csrf
         <div class="modal-header bg-dark text-white">
-          <h5 class="modal-title" id="importModalTitle">Import {{ strtolower($cfg['title']) }} accounts from CSV</h5>
+          <h5 class="modal-title" id="importModalTitle">Import {{ strtolower($cfg['title']) }} accounts from a file</h5>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body">
           <ol class="small ps-3">
-            <li class="mb-1">Download the template and open it in Excel.</li>
+            <li class="mb-1">Download the Excel template. Its columns already fit.</li>
             <li class="mb-1">Fill in one account per row (up to {{ \App\Services\AccountImport::MAX_ROWS }}). Leave <em>password</em> empty to let FixTrack make one.</li>
-            <li class="mb-1">Save it as <strong>CSV</strong> and choose it below.</li>
+            <li class="mb-1">Save it and choose the file below. Excel (.xlsx) or .csv both work.</li>
           </ol>
           <a class="btn btn-outline-primary btn-sm mb-3" href="{{ route('admin.accounts.template', ['type' => $type]) }}">
             <i class="bi bi-download me-1"></i>Download the template
@@ -122,8 +122,8 @@
             Columns: last_name, first_name, mi, email, id ({{ $type === 'staff' ? 'Staff ID' : 'User ID' }}), department, contact, role, password.
             Department must be one of: {{ implode(', ', $cfg['departments']) }}. Role: {{ implode(' or ', $cfg['roles']) }}{{ $type === 'staff' ? '' : ' (empty means Student)' }}.
           </div>
-          <label class="form-label small fw-semibold" for="import-csv">CSV file</label>
-          <input type="file" class="form-control" id="import-csv" name="csv" accept=".csv,text/csv" required>
+          <label class="form-label small fw-semibold" for="import-csv">Filled-in file</label>
+          <input type="file" class="form-control" id="import-csv" name="csv" accept=".xlsx,.csv" required>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>

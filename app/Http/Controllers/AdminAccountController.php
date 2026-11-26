@@ -134,13 +134,15 @@ class AdminAccountController extends Controller
         return redirect()->route('admin.accounts', ['type' => $type])->with('flash', ['type' => 'success', 'msg' => $msg]);
     }
 
-    /** The sample CSV to fill in */
+    /** The empty Excel template to fill in */
     public function template(string $type)
     {
-        return response(AccountImport::template($type), 200, [
-            'Content-Type'        => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="fixtrack-' . $type . '-accounts-template.csv"',
-        ]);
+        [$ext, $data, $isFile] = AccountImport::template($type);
+        $name = 'fixtrack-' . $type . '-accounts-template.' . $ext;
+        if ($isFile) {
+            return response()->download($data, $name, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])->deleteFileAfterSend(true);
+        }
+        return response($data, 200, ['Content-Type' => 'text/csv; charset=UTF-8', 'Content-Disposition' => 'attachment; filename="' . $name . '"']);
     }
 
     /** Mass registration from a CSV file */
@@ -149,13 +151,13 @@ class AdminAccountController extends Controller
         $back = redirect()->route('admin.accounts', ['type' => $type]);
         $file = $request->file('csv');
         if (!$file || !$file->isValid()) {
-            return $back->with('flash', ['type' => 'danger', 'msg' => 'Please choose a CSV file.']);
+            return $back->with('flash', ['type' => 'danger', 'msg' => 'Please choose the filled-in file (Excel or CSV).']);
         }
-        if (!preg_match('/\.(csv|txt)$/i', $file->getClientOriginalName()) || $file->getSize() > AccountImport::MAX_BYTES) {
-            return $back->with('flash', ['type' => 'danger', 'msg' => 'Please choose a .csv file smaller than 1 MB.']);
+        if (!preg_match('/\.(csv|txt|xlsx)$/i', $file->getClientOriginalName()) || $file->getSize() > AccountImport::MAX_BYTES) {
+            return $back->with('flash', ['type' => 'danger', 'msg' => 'Please choose an Excel (.xlsx) or .csv file smaller than 1 MB.']);
         }
 
-        $res = AccountImport::run($type, $file->getRealPath());
+        $res = AccountImport::run($type, $file->getRealPath(), strtolower(pathinfo($file->getClientOriginalName(), PATHINFO_EXTENSION)));
         if ($res['fatal']) {
             return $back->with('flash', ['type' => 'danger', 'msg' => $res['fatal']]);
         }

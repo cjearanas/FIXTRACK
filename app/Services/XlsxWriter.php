@@ -15,8 +15,12 @@ class XlsxWriter
         return class_exists(ZipArchive::class);
     }
 
-    /** @param array<int, array<int, mixed>> $rows first row = the headings; returns the path of a temporary file */
-    public static function build(array $rows, string $sheetName = 'Sheet1'): string
+    /**
+     * @param array<int, array<int, mixed>> $rows first row = the headings; returns the path of a temporary file
+     * @param int $textRows empty rows under the data that are formatted as Text (for templates, so 09xxxxxxxxx keeps its 0)
+     * @param array<int, int> $minChars column index => how many characters wide the column must at least be (for templates with no data yet)
+     */
+    public static function build(array $rows, string $sheetName = 'Sheet1', int $textRows = 0, array $minChars = []): string
     {
         $cols = 0;
         $width = [];
@@ -30,6 +34,7 @@ class XlsxWriter
                 $width[$c] = max($width[$c] ?? 0, $longest);
             }
         }
+        foreach ($minChars as $c => $n) { $width[$c] = max($width[$c] ?? 0, $n); $cols = max($cols, $c + 1); }
         $cols = max(1, $cols);
 
         $colXml = '';
@@ -53,6 +58,14 @@ class XlsxWriter
             $sheetData .= '</row>';
         }
 
+        for ($r = count($rows); $r < count($rows) + $textRows; $r++) {
+            $sheetData .= '<row r="' . ($r + 1) . '">';
+            for ($c = 0; $c < $cols; $c++) {
+                $sheetData .= '<c r="' . self::col($c) . ($r + 1) . '" s="3"/>';
+            }
+            $sheetData .= '</row>';
+        }
+
         $last = self::col($cols - 1) . max(1, count($rows));
         $sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
@@ -69,10 +82,11 @@ class XlsxWriter
             . '<fill><patternFill patternType="solid"><fgColor rgb="FF012A5E"/><bgColor indexed="64"/></patternFill></fill></fills>'
             . '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
             . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-            . '<cellXfs count="3">'
+            . '<cellXfs count="4">'
             . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
             . '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>'
             . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>'
+            . '<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
             . '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 
         $name = self::esc(mb_substr(preg_replace('/[\[\]\*\?\/\\\\:]/u', ' ', $sheetName), 0, 31));
