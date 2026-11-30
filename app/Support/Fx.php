@@ -14,6 +14,14 @@ class Fx
     ];
 
     public const ROLES_USER  = ['Student', 'Faculty'];
+    /** Accounts must use a school email address */
+    public const EMAIL_DOMAIN = '@pcu.edu.ph';
+
+    public static function isSchoolEmail(string $email): bool
+    {
+        return (bool)filter_var($email, FILTER_VALIDATE_EMAIL) && str_ends_with(mb_strtolower($email), self::EMAIL_DOMAIN);
+    }
+
     public const ROLES_STAFF = ['Staff'];
 
     public const DEPARTMENTS = [

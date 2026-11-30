@@ -61,7 +61,8 @@ class AdminAccountController extends Controller
         $f['mi'] = mb_strtoupper(mb_substr($f['mi'], 0, 1));
         $target0 = $id ? User::find($id) : null;
         // users have no Role field: they keep the role they have (new ones are Students)
-        if ($type === 'staff') { $f['role'] = $f['role'] !== '' ? $f['role'] : 'Staff'; } else { $f['role'] = $target0->role ?? 'Student'; }
+        if ($type === 'staff') { $f['role'] = $f['role'] !== '' ? $f['role'] : 'Staff'; }
+        else { $f['role'] = $target0->role ?? 'Student'; }
         // no Department field for users: only maintenance staff pick ICTC or GSO (it decides which concerns they get)
         if ($type !== 'staff') { $f['department'] = (string)($target0->department ?? ''); }
         $password = (string)$request->input('password', '');
@@ -77,8 +78,8 @@ class AdminAccountController extends Controller
         if ($f['first_name'] === '' || mb_strlen($f['first_name']) > 50) {
             $errors[] = 'Please enter a first name (max 50 characters).';
         }
-        if (!filter_var($f['email'], FILTER_VALIDATE_EMAIL) || mb_strlen($f['email']) > 120) {
-            $errors[] = 'Please enter a valid email address.';
+        if (!Fx::isSchoolEmail($f['email']) || mb_strlen($f['email']) > 120) {
+            $errors[] = 'The email must be a valid school address ending in ' . Fx::EMAIL_DOMAIN . '.';
         }
         if ($f['school_id'] === '' || mb_strlen($f['school_id']) > 30) {
             $errors[] = 'Please enter a ' . ($type === 'staff' ? 'Staff ID' : 'User ID') . ' (max 30 characters).';

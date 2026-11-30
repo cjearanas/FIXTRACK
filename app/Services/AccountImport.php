@@ -182,7 +182,7 @@ class AccountImport
             if ($f['last_name'] === '' || mb_strlen($f['last_name']) > 50) { $errors[] = 'last name is missing or too long'; }
             if ($f['first_name'] === '' || mb_strlen($f['first_name']) > 50) { $errors[] = 'first name is missing or too long'; }
             $f['mi'] = mb_strtoupper(mb_substr(trim($f['mi'], ". \t"), 0, 1));
-            if (!filter_var($f['email'], FILTER_VALIDATE_EMAIL) || mb_strlen($f['email']) > 120) { $errors[] = 'email is not valid'; }
+            if (!Fx::isSchoolEmail($f['email']) || mb_strlen($f['email']) > 120) { $errors[] = 'email must end in ' . Fx::EMAIL_DOMAIN; }
             if ($f['school_id'] === '' || mb_strlen($f['school_id']) > 30) { $errors[] = $cfg['idLabel'] . ' is missing or too long'; }
             if ($type === 'staff') {
                 $dept = $deptByLower[mb_strtolower($f['department'])] ?? null;

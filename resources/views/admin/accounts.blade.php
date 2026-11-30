@@ -161,7 +161,7 @@
               <input class="form-control" id="f-mi" name="mi" maxlength="1"></div>
 
             <div class="col-md-6"><label class="form-label small fw-semibold" for="f-email">Email address</label>
-              <input type="email" class="form-control" id="f-email" name="email" maxlength="120" required></div>
+              <input type="email" class="form-control" id="f-email" name="email" maxlength="120" placeholder="name@pcu.edu.ph" pattern=".+@[pP][cC][uU]\.[eE][dD][uU]\.[pP][hH]" title="Use a school email ending in @pcu.edu.ph" required></div>
             <div class="col-md-3"><label class="form-label small fw-semibold" for="f-school_id">{{ $type === 'staff' ? 'Staff ID' : 'User ID' }}</label>
               <input class="form-control" id="f-school_id" name="school_id" maxlength="30" required></div>
             <div class="col-md-3"><label class="form-label small fw-semibold" for="f-contact">Contact number</label>
