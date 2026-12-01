@@ -69,7 +69,7 @@
     @endunless
   </div>
 
-  <div class="card acct-card" style="max-width:560px;margin:0 auto">
+  <div class="card acct-card">
     <div class="card-header bg-dark text-white py-3 fw-semibold"><i class="bi bi-lock-fill me-2"></i>Change password</div>
     <div class="p-4">
       <form method="post" action="{{ route('account.password') }}" autocomplete="off"
