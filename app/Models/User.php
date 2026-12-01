@@ -48,12 +48,6 @@ class User extends Authenticatable
         return true;
     }
 
-    /** Users (not staff or admins) choose their own role: Student, Faculty or Staff */
-    public function canChooseRole(): bool
-    {
-        return in_array($this->role, Fx::ROLES_USER, true);
-    }
-
     public function roleLabel(): string
     {
         return Fx::ROLE_LABELS[$this->role] ?? (string)$this->role;

@@ -37,7 +37,6 @@ Route::middleware(['auth', 'active', 'maintenance'])->group(function () {
     Route::get('/account', [AccountController::class, 'show'])->name('account');
     Route::post('/account/avatar', [AccountController::class, 'avatar'])->name('account.avatar');
     Route::post('/account/avatar/remove', [AccountController::class, 'avatarRemove'])->name('account.avatar.remove');
-    Route::post('/account/role', [AccountController::class, 'role'])->name('account.role');
     Route::post('/account/password', [AccountController::class, 'password'])->name('account.password');
 
     // the welcome tour is shown once per account; this remembers that it was shown (the tour itself is in public/js/fx-tour.js)

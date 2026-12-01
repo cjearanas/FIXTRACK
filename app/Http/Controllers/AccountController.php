@@ -7,7 +7,7 @@ use App\Services\Uploads;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
-/** My account: profile, role (users), profile picture and password. */
+/** My account: profile details (set by the ICTC office), profile picture and password. */
 class AccountController extends Controller
 {
     public function show(Request $request)
@@ -55,19 +55,6 @@ class AccountController extends Controller
         return redirect()->route('account')->with('flash', ['type' => 'success', 'msg' => 'Profile picture removed.']);
     }
 
-    /** A user picks Student, Faculty or Staff */
-    public function role(Request $request)
-    {
-        $me   = $request->user();
-        $role = (string)$request->input('role', '');
-        if (!$me->canChooseRole() || !in_array($role, \App\Support\Fx::ROLES_USER, true)) {
-            return redirect()->route('account')->with('account_errors', ['Please choose Student, Faculty or Staff.']);
-        }
-        $me->role = $role;
-        $me->save();
-        return redirect()->route('account')->with('flash', ['type' => 'success', 'msg' => 'Your role was updated.']);
-    }
-
     public function password(Request $request)
     {
         $me  = $request->user();
@@ -90,11 +77,11 @@ class AccountController extends Controller
         }
 
         if ($errors) {
-            return redirect()->route('account', ['tab' => 'password'])->with('account_errors', $errors);
+            return redirect()->route('account')->with('account_errors', $errors);
         }
 
         $me->password = $new;              // hashed automatically
         $me->save();
-        return redirect()->route('account', ['tab' => 'password'])->with('flash', ['type' => 'success', 'msg' => 'Your password was changed.']);
+        return redirect()->route('account')->with('flash', ['type' => 'success', 'msg' => 'Your password was changed.']);
     }
 }

@@ -60,9 +60,9 @@ class AdminAccountController extends Controller
         }
         $f['mi'] = mb_strtoupper(mb_substr($f['mi'], 0, 1));
         $target0 = $id ? User::find($id) : null;
-        // users have no Role field: they keep the role they have (new ones are Students)
+        // users get Student, Faculty or Staff from the ICTC admin (blank keeps the old one; new ones are Students)
         if ($type === 'staff') { $f['role'] = $f['role'] !== '' ? $f['role'] : 'Staff'; }
-        else { $f['role'] = $target0->role ?? 'Student'; }
+        else { $f['role'] = $f['role'] !== '' ? $f['role'] : ($target0->role ?? 'Student'); }
         // no Department field for users: only maintenance staff pick ICTC or GSO (it decides which concerns they get)
         if ($type !== 'staff') { $f['department'] = (string)($target0->department ?? ''); }
         $password = (string)$request->input('password', '');
@@ -91,7 +91,7 @@ class AdminAccountController extends Controller
         if (!preg_match('/^[0-9xX+\-\s()]{0,20}$/', $f['contact'])) {
             $errors[] = 'The contact number can only contain digits, spaces and + - ( ).';
         }
-        if ($type === 'staff' && !in_array($f['role'], $cfg['roles'], true)) {
+        if (!in_array($f['role'], $cfg['roles'], true)) {
             $errors[] = 'Please select a valid role.';
         }
         if (User::where('id', '!=', $id)->whereRaw('lower(email) = ?', [mb_strtolower($f['email'])])->exists()) {

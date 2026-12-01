@@ -44,7 +44,7 @@
     </div>
 
     <div class="card-body fx-dt">
-      @php $heads = '<th>ID</th><th>Name</th><th>Email</th>' . ($type === 'staff' ? '<th>Department</th><th>Role</th><th>Jobs</th>' : '') . '<th>Status</th><th class="text-end">Actions</th>'; @endphp
+      @php $heads = '<th>ID</th><th>Name</th><th>Email</th>' . ($type === 'staff' ? '<th>Department</th><th>Role</th><th>Jobs</th>' : '<th>Role</th>') . '<th>Status</th><th class="text-end">Actions</th>'; @endphp
       <table class="table table-striped table-hover align-middle w-100" id="acctTable" data-noun="accounts">
         <thead>
           <tr>{!! $heads !!}</tr>
@@ -67,6 +67,8 @@
                 <td>{{ $a->role }}</td>
                 @php $n = $jobs[$a->id] ?? 0; @endphp
                 <td><span class="badge text-bg-{{ $n >= \App\Support\Fx::MAX_ACTIVE_JOBS ? 'danger' : 'secondary' }}">{{ $n }}/{{ \App\Support\Fx::MAX_ACTIVE_JOBS }}</span></td>
+              @else
+                <td>{{ \App\Support\Fx::ROLE_LABELS[$a->role] ?? $a->role }}</td>
               @endif
               <td>
                 <span class="badge text-bg-{{ $a->active ? 'success' : 'secondary' }}">{{ $a->active ? 'Active' : 'Disabled' }}</span>
@@ -178,6 +180,11 @@
                   @foreach ($cfg['roles'] as $r)<option>{{ $r }}</option>@endforeach
                 </select></div>
               <div class="col-12 form-text mt-1">ICTC handles technology concerns, GSO handles the rest.</div>
+            @else
+              <div class="col-md-6"><label class="form-label small fw-semibold" for="f-role">Role</label>
+                <select class="form-select" id="f-role" name="role" required>
+                  @foreach ($cfg['roles'] as $r)<option value="{{ $r }}">{{ \App\Support\Fx::ROLE_LABELS[$r] ?? $r }}</option>@endforeach
+                </select></div>
             @endif
             <div class="col-12">
               <label class="form-label small fw-semibold" for="f-avatar">Profile picture</label>
