@@ -110,6 +110,7 @@
               <span class="d-none d-sm-inline">{{ $me->fullName() }}</span>
             </a>
             <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" href="{{ route('account') }}"><i class="bi bi-person-vcard me-1"></i>My profile</a></li>
               <li><a class="dropdown-item" href="{{ route('account', ['tab' => 'password']) }}"><i class="bi bi-key me-1"></i>Change password</a></li>
               @if ($me->canManageAccounts())
                 <li><a class="dropdown-item" href="{{ route('admin.maintenance') }}"><i class="bi bi-tools me-1"></i>Maintenance mode @if (\App\Services\Maintenance::active()) <span class="badge text-bg-warning ms-1">ON</span>@endif</a></li>

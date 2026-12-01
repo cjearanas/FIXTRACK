@@ -13,7 +13,9 @@ class Fx
         'Resolved'     => ['badge' => 'success',   'tab' => 'resolved', 'icon' => 'bi-check-circle'],
     ];
 
-    public const ROLES_USER  = ['Student', 'Faculty'];
+    /** A user who is school staff is stored as 'Campus Staff' (shown as "Staff") so it is never mixed up with Maintenance Staff */
+    public const ROLES_USER  = ['Student', 'Faculty', 'Campus Staff'];
+    public const ROLE_LABELS = ['Campus Staff' => 'Staff'];
     /** Accounts must use a school email address */
     public const EMAIL_DOMAIN = '@pcu.edu.ph';
 

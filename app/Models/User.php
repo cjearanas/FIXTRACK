@@ -42,10 +42,21 @@ class User extends Authenticatable
     }
 
     /** Only the ICTC admin manages the User and Maintenance Staff accounts */
-    /** Users and maintenance staff cannot change their own profile picture: the ICTC administrator sets it for them */
+    /** Everyone can change their own profile picture */
     public function canChangeOwnPicture(): bool
     {
-        return $this->isAdmin();
+        return true;
+    }
+
+    /** Users (not staff or admins) choose their own role: Student, Faculty or Staff */
+    public function canChooseRole(): bool
+    {
+        return in_array($this->role, Fx::ROLES_USER, true);
+    }
+
+    public function roleLabel(): string
+    {
+        return Fx::ROLE_LABELS[$this->role] ?? (string)$this->role;
     }
 
     public function canManageAccounts(): bool
